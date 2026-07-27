@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repère · Maurienne — Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────────────────────────
+   Repère · Maurienne
+   Farbwelt aus der IGN-TOP25-Kartografie: kühles Kartenpapier,
+   Ockerhöhenlinien, Kobalt für Gewässer und Aktionen.
+   Anspruch wird über die Pistenskala codiert (grün/blau/rot/schwarz).
+   ───────────────────────────────────────────────────────────── */
+:root{
+  --paper:#E6EAE3;
+  --surface:#FCFDFB;
+  --surface-2:#F1F4EE;
+  --ink:#16232C;
+  --ink-2:#4C5D67;
+  --ink-3:#8B9AA1;
+  --line:#D3DACF;
+  --line-2:#BFC8BC;
+  --cobalt:#1B5E8C;
+  --cobalt-dark:#0E3A58;
+  --contour:#B8763A;
+  --water:#7FA9C4;
+  --forest:#6E8F5E;
+  --sun:#D9920D;
+  --eff-green:#2E8B4F;
+  --eff-blue:#1B5E8C;
+  --eff-red:#BE3A2B;
+  --eff-black:#16232C;
+  --fd:"Saira Condensed","Arial Narrow",Helvetica,sans-serif;
+  --fb:"Public Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:5px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--fb);
+  font-size:14px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px;border-radius:3px}
+.mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.lbl{
+  font-family:var(--fd);text-transform:uppercase;letter-spacing:.11em;
+  font-weight:600;font-size:11px;color:var(--ink-3);
+}
+
+/* ── Mockup-Rahmen ───────────────────────────────────────────── */
+.chrome{
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+  padding:14px 20px 12px;border-bottom:1px solid var(--line-2);
+}
+.chrome h1{font-family:var(--fd);font-size:16px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:700}
+.chrome .note{color:var(--ink-3);font-size:12px}
+.seg{display:flex;gap:2px;margin-left:auto;background:var(--line);padding:2px;border-radius:999px}
+.seg button{padding:4px 13px;border-radius:999px;font-size:12px;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.stage{flex:1;min-height:0;display:flex;justify-content:center;padding:20px;overflow:auto}
+
+.frame{
+  container-type:inline-size;
+  width:100%;max-width:1440px;height:100%;min-height:560px;
+  background:var(--surface);border:1px solid var(--line-2);
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:0 12px 40px -18px rgba(22,35,44,.35);
+  display:flex;flex-direction:column;position:relative;
+  transition:width .25s ease,max-width .25s ease;
+}
+.frame[data-vp="tablet"]{max-width:834px}
+.frame[data-vp="phone"]{max-width:390px;border-radius:26px;height:800px;min-height:0;border-width:8px;border-color:var(--ink)}
+
+/* ── Kopf ────────────────────────────────────────────────────── */
+.top{
+  display:grid;gap:10px;padding:11px 14px;
+  border-bottom:1px solid var(--line);background:var(--surface);
+  grid-template-columns:auto 1fr;align-items:center;flex:none;z-index:6;
+}
+.brand{display:flex;align-items:baseline;gap:8px}
+.brand b{font-family:var(--fd);font-size:19px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;line-height:1}
+.brand span{display:none}
+.search{
+  display:flex;align-items:center;gap:8px;min-width:0;
+  border:1px solid var(--line-2);border-radius:999px;padding:7px 13px;background:var(--surface-2);
+}
+.search input{border:0;background:none;font:inherit;color:inherit;width:100%;min-width:0;outline:none}
+.search input::placeholder{color:var(--ink-3)}
+.cond{display:none;align-items:center;gap:12px;white-space:nowrap}
+.cond .temp{font-family:var(--fd);font-size:22px;font-weight:600;line-height:1}
+.cond .meta{font-size:11px;color:var(--ink-2);line-height:1.3}
+.rainhint{color:var(--cobalt);font-weight:500;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.offline{
+  display:none;align-items:center;gap:6px;font-size:11px;font-weight:500;
+  color:var(--eff-green);border:1px solid #BEDCC7;background:#EFF7F1;
+  padding:4px 9px;border-radius:999px;white-space:nowrap;
+}
+.offline i{width:6px;height:6px;border-radius:50%;background:var(--eff-green);display:block}
+
+/* ── Grundraster ─────────────────────────────────────────────── */
+.app{flex:1;min-height:0;display:flex;position:relative;overflow:hidden}
+.rail{
+  flex:none;width:288px;border-right:1px solid var(--line);
+  background:var(--surface-2);overflow-y:auto;padding:4px 0 22px;
+}
+.results{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--surface)}
+.mapwrap{flex:none;width:44%;min-width:300px;border-left:1px solid var(--line);position:relative;display:flex;flex-direction:column}
+
+/* ── Filterschiene ───────────────────────────────────────────── */
+.fgroup{padding:14px 16px;border-bottom:1px solid var(--line)}
+.fgroup>.lbl{display:block;margin-bottom:9px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  border:1px solid var(--line-2);background:var(--surface);border-radius:999px;
+  padding:5px 11px;font-size:12.5px;font-weight:500;color:var(--ink-2);
+  display:inline-flex;align-items:center;gap:6px;
+}
+.chip .n{font-family:var(--fm);font-size:10.5px;color:var(--ink-3)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip[aria-pressed="true"] .n{color:rgba(255,255,255,.6)}
+.chip.dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--ink-3))}
+
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;width:100%}
+.switch span{font-size:13px}
+.switch small{display:block;color:var(--ink-3);font-size:11px}
+.track{flex:none;width:38px;height:21px;border-radius:999px;background:var(--line-2);position:relative;transition:background .15s}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.switch[aria-pressed="true"] .track{background:var(--cobalt)}
+.switch[aria-pressed="true"] .track::after{transform:translateX(17px)}
+
+.slider{margin-top:4px}
+.slider .row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.slider .val{font-family:var(--fd);font-size:17px;font-weight:600}
+.slider .val em{font-family:var(--fb);font-style:normal;font-size:11px;font-weight:400;color:var(--ink-3)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line-2);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-6px;border-radius:50%;background:var(--surface);border:2px solid var(--cobalt)}
+input[type=range]::-moz-range-track{height:3px;background:var(--line-2);border-radius:2px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:2px solid var(--cobalt);border-radius:50%;background:var(--surface)}
+.scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);font-family:var(--fm)}
+.railfoot{padding:14px 16px;font-size:11px;color:var(--ink-3);line-height:1.6}
+.railfoot b{font-family:var(--fm);font-weight:500;color:var(--ink-2)}
+.railclose{display:none}
+
+/* ── Ergebnisliste ───────────────────────────────────────────── */
+.rhead{
+  display:flex;align-items:center;gap:10px;padding:10px 16px;
+  border-bottom:1px solid var(--line);flex:none;background:var(--surface);
+}
+.rhead .count{font-family:var(--fd);font-size:15px;font-weight:600;letter-spacing:.02em}
+.sort{margin-left:auto;font-size:12px;color:var(--cobalt);font-weight:500}
+.list{overflow-y:auto;padding:6px 10px 90px;flex:1}
+.card{
+  display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;
+  padding:11px 12px;border-radius:var(--r);border:1px solid transparent;
+}
+.card+.card{border-top:1px solid var(--line)}
+.card:hover,.card.hot{background:var(--surface-2);border-color:var(--line-2);border-top-color:var(--line-2)}
+.card .eyebrow{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.card .eyebrow .lbl{font-size:10px}
+.card h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em}
+.card p{margin:3px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.card .right{text-align:right;white-space:nowrap}
+.card .drive{font-family:var(--fd);font-size:18px;font-weight:600;line-height:1}
+.card .drive em{font-family:var(--fb);font-style:normal;font-size:10px;font-weight:400;color:var(--ink-3);display:block;letter-spacing:.04em;text-transform:uppercase}
+.card .facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.eff{width:8px;height:8px;border-radius:2px;transform:rotate(45deg);flex:none}
+.eff.green{background:var(--eff-green)}.eff.blue{background:var(--eff-blue)}
+.eff.red{background:var(--eff-red)}.eff.black{background:var(--eff-black)}
+.tag{
+  font-size:11px;padding:2px 7px;border-radius:3px;background:var(--surface-2);
+  border:1px solid var(--line);color:var(--ink-2);white-space:nowrap;
+}
+.tag.open{color:var(--eff-green);border-color:#BEDCC7;background:#EFF7F1;font-weight:500}
+.tag.soon{color:#8A5A00;border-color:#E6D3A8;background:#FBF4E4;font-weight:500}
+.tag.shut{color:#8E3A30;border-color:#E7C6C1;background:#FAEFED}
+.tag.sun{color:var(--sun);border-color:#EBD5A4;background:#FCF6E7;font-weight:500}
+.tag.alt{font-family:var(--fm);font-size:10.5px}
+.empty{padding:40px 20px;text-align:center;color:var(--ink-2)}
+.empty b{display:block;font-family:var(--fd);font-size:17px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;color:var(--ink)}
+
+/* ── Karte ───────────────────────────────────────────────────── */
+.map{flex:1;position:relative;background:#EFF1EA;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{
+  position:absolute;transform:translate(-50%,-100%);
+  display:flex;flex-direction:column;align-items:center;gap:0;
+  background:none;padding:0;line-height:1;
+}
+.pin .bub{
+  width:26px;height:26px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;
+  background:var(--surface);border:2px solid var(--ink);
+  display:grid;place-items:center;font-size:12px;
+  box-shadow:0 2px 5px rgba(22,35,44,.3);transition:transform .12s;
+}
+.pin .stem{width:2px;height:7px;background:var(--ink)}
+.pin .nm{
+  position:absolute;top:100%;margin-top:2px;font-size:10.5px;font-weight:600;
+  color:var(--ink);background:rgba(252,253,251,.85);padding:0 3px;border-radius:2px;
+  white-space:nowrap;opacity:0;transition:opacity .12s;
+}
+.pin:hover .bub,.pin.hot .bub{transform:scale(1.18);border-color:var(--cobalt)}
+.pin:hover .nm,.pin.hot .nm{opacity:1}
+.pin.hot{z-index:4}
+.pin.sel .bub{background:var(--ink);border-color:var(--ink);color:#fff;transform:scale(1.2)}
+.here{
+  position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;
+  background:var(--cobalt);border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(22,35,44,.25);
+}
+.here::after{
+  content:"";position:absolute;inset:-11px;border-radius:50%;
+  border:1px solid var(--cobalt);opacity:.35;
+}
+.iso{position:absolute;border-radius:50%;border:1px dashed var(--cobalt);opacity:.4;transform:translate(-50%,-50%);pointer-events:none}
+.maptools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.mapbtn{
+  background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r);
+  padding:6px 9px;font-size:11.5px;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.1);
+}
+.mapbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.attrib{
+  position:absolute;bottom:5px;left:8px;font-size:9.5px;color:var(--ink-3);
+  background:rgba(252,253,251,.8);padding:1px 5px;border-radius:2px;
+}
+
+/* ── Signatur: Höhenband ─────────────────────────────────────── */
+.band{
+  flex:none;height:104px;border-top:1px solid var(--line);background:var(--surface);
+  position:relative;user-select:none;touch-action:none;
+}
+.band .lbl{position:absolute;top:7px;left:12px;z-index:2}
+.band .hint{position:absolute;top:7px;right:12px;font-size:10.5px;color:var(--ink-3);z-index:2}
+.band svg{position:absolute;inset:0;width:100%;height:100%}
+.band .grip{
+  position:absolute;left:0;right:0;height:2px;background:var(--cobalt);cursor:ns-resize;
+}
+.band .grip::after{
+  content:attr(data-v);position:absolute;right:8px;top:-8px;
+  font-family:var(--fm);font-size:10px;background:var(--cobalt);color:#fff;
+  padding:1px 5px;border-radius:2px;
+}
+.band .veil{position:absolute;left:0;right:0;background:rgba(230,234,227,.72);pointer-events:none}
+
+/* ── Detail ──────────────────────────────────────────────────── */
+.detail{
+  position:absolute;z-index:8;background:var(--surface);
+  border:1px solid var(--line-2);border-radius:var(--r);
+  box-shadow:0 18px 44px -20px rgba(22,35,44,.5);
+  top:12px;right:12px;width:340px;max-height:calc(100% - 24px);
+  overflow-y:auto;padding:16px 18px 18px;
+  display:none;
+}
+.detail.on{display:block}
+.detail .x{position:absolute;top:10px;right:12px;font-size:19px;color:var(--ink-3);line-height:1}
+.detail h2{font-family:var(--fd);font-size:25px;line-height:1.05;margin:6px 0 8px;padding-right:24px;font-weight:600}
+.detail .sum{font-size:13px;color:var(--ink-2);margin:0 0 14px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12.5px;margin:0 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dl dt{color:var(--ink-3);font-size:11px;font-family:var(--fd);text-transform:uppercase;letter-spacing:.08em;padding-top:1px}
+.dl dd{margin:0}
+.meter{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:5px 0 3px}
+.meter i{display:block;height:100%;background:var(--contour)}
+.meter+small{color:var(--ink-3);font-size:10.5px}
+.acts{display:flex;gap:8px;margin-bottom:12px}
+.btn{
+  flex:1;padding:9px 12px;border-radius:var(--r);text-align:center;font-size:13px;font-weight:600;
+  background:var(--cobalt);color:#fff;
+}
+.btn.ghost{background:none;border:1px solid var(--line-2);color:var(--ink);flex:none;padding:9px 14px}
+.src{display:flex;flex-wrap:wrap;gap:5px}
+.src .tag{font-family:var(--fm);font-size:10px}
+.lic{margin:8px 0 0;font-size:10.5px;color:var(--ink-3);line-height:1.5}
+
+/* ── Mobile Chrome ───────────────────────────────────────────── */
+.mchips{display:none;gap:6px;overflow-x:auto;padding:9px 14px;border-bottom:1px solid var(--line);flex:none;background:var(--surface);scrollbar-width:none}
+.mchips::-webkit-scrollbar{display:none}
+.mchips .chip{flex:none}
+.tabs{display:none;flex:none;border-top:1px solid var(--line);background:var(--surface);padding:6px 0 8px}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--ink-3);font-weight:500}
+.tabs button b{font-size:16px;line-height:1}
+.tabs button[aria-pressed="true"]{color:var(--ink)}
+.sheetgrip{display:none}
+
+/* ── Container-Queries: das eigentliche Responsive-Verhalten ─── */
+@container (min-width:900px){
+  .top{grid-template-columns:auto minmax(200px,1fr) auto auto;padding:12px 18px}
+  .brand span{display:block;font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+  .cond{display:flex}
+  .offline{display:flex}
+}
+@container (max-width:899px){
+  .rail{
+    position:absolute;inset:auto 0 0 0;top:0;width:100%;z-index:10;
+    border-right:0;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);
+    box-shadow:0 -12px 40px -12px rgba(22,35,44,.4);
+  }
+  .app.rail-open .rail{transform:translateY(0)}
+  .railclose{
+    display:flex;position:sticky;top:0;z-index:2;align-items:center;gap:10px;
+    padding:12px 16px;background:var(--surface-2);border-bottom:1px solid var(--line);
+  }
+  .railclose .lbl{font-size:13px;color:var(--ink)}
+  .railclose .done{margin-left:auto;font-weight:600;color:var(--cobalt)}
+  .mchips{display:flex}
+}
+@container (min-width:720px) and (max-width:899px){
+  .rail{display:grid;grid-template-columns:1fr 1fr;align-content:start}
+  .railclose,.railfoot{grid-column:1/-1}
+  .fgroup{border-right:1px solid var(--line)}
+}
+@container (max-width:719px){
+  .app{flex-direction:column}
+  .mapwrap{width:100%;min-width:0;flex:1;border-left:0;border-bottom:1px solid var(--line);padding-bottom:150px}
+  .band{height:78px}
+  .results{
+    position:absolute;inset:auto 0 0 0;z-index:5;height:74%;
+    background:var(--surface);border-top:1px solid var(--line-2);
+    border-radius:14px 14px 0 0;box-shadow:0 -10px 30px -14px rgba(22,35,44,.45);
+    transform:translateY(calc(100% - 152px));transition:transform .3s cubic-bezier(.32,.72,0,1);
+  }
+  .app.sheet-open .results{transform:translateY(0)}
+  .sheetgrip{
+    display:block;width:100%;padding:9px 0 3px;flex:none;
+  }
+  .sheetgrip i{display:block;width:38px;height:4px;border-radius:2px;background:var(--line-2);margin:0 auto}
+  .rhead{padding:6px 16px 10px;border-bottom:0}
+  .list{padding-bottom:24px}
+  .tabs{display:flex}
+  .detail{
+    top:auto;right:0;left:0;bottom:0;width:auto;max-height:88%;
+    border-radius:14px 14px 0 0;border-left:0;border-right:0;border-bottom:0;
+  }
+  .detail h2{font-size:27px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <h1>Repère · Maurienne</h1>
+  <span class="note">Mockup mit Demodaten · Layout reagiert auf die Rahmenbreite, nicht auf das Fenster</span>
+  <div class="seg" role="group" aria-label="Ansicht">
+    <button data-vp="desktop" aria-pressed="true">Laptop</button>
+    <button data-vp="tablet" aria-pressed="false">Tablet</button>
+    <button data-vp="phone" aria-pressed="false">Handy</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame" data-vp="desktop">
+
+  <header class="top">
+    <div class="brand"><b>Repère</b><span>VALMEINIER 1800</span></div>
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8B9AA1" stroke-width="1.6"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14"/></svg>
+      <input placeholder="Ort, Hütte, Bäckerei …" aria-label="Suchen">
+    </label>
+    <div class="cond">
+      <span class="temp mono">12°</span>
+      <span class="meta">Bewölkt, 1800 m<br><button class="rainhint" id="rainhint">Regen ab 15:20 → regenfest filtern</button></span>
+    </div>
+    <span class="offline"><i></i> Offline bereit</span>
+  </header>
+
+  <div class="mchips" id="mchips">
+    <button class="chip" id="mfilter" style="font-weight:600">⚙&nbsp; Filter</button>
+    <button class="chip" data-mirror="open" aria-pressed="false">Jetzt offen</button>
+    <button class="chip" data-mirror="rain" aria-pressed="false">Regenfest</button>
+    <button class="chip" data-mirror="secret" aria-pressed="false">Geheimtipps</button>
+  </div>
+
+  <div class="app" id="app">
+
+    <!-- Filter -->
+    <aside class="rail" id="rail" aria-label="Filter">
+      <div class="railclose">
+        <span class="lbl">Filter</span>
+        <button class="done" data-close-rail>Fertig</button>
+      </div>
+
+      <div class="fgroup">
+        <span class="lbl">Was suchst du?</span>
+        <div class="chips" id="cats"></div>
+      </div>
+
+      <div class="fgroup">
+        <span class="lbl">Jetzt gerade</span>
+        <button class="switch" id="f-open" aria-pressed="false">
+          <span>Nur was offen ist<small>Mo, 14:20 · Mittagspausen berücksichtigt</small></span>
+          <span class="track"></span>
+        </button>
+        <button class="switch" id="f-rain" aria-pressed="false">
+          <span>Regenfest<small>Innen oder kurze Wege</small></span>
+          <span class="track"></span>
+        </button>
+        <button class="switch" id="f-season" aria-pressed="true">
+          <span>Heute begehbar<small>Blendet Wintersperren aus</small></span>
+          <span class="track"></span>
+        </button>
+      </div>
+
+      <div class="fgroup">
+        <span class="lbl">Fahrzeit ab Valmeinier</span>
+        <div class="slider">
+          <div class="row"><span class="val mono" id="drive-val">45<em> min</em></span><span class="lbl" style="letter-spacing:.06em">Isochrone, keine Luftlinie</span></div>
+          <input type="range" id="f-drive" min="5" max="90" step="5" value="45" aria-label="Maximale Fahrzeit in Minuten">
+          <div class="scale"><span>5</span><span>45</span><span>90</span></div>
+        </div>
+      </div>
+
+      <div class="fgroup">
+        <span class="lbl">Anspruch</span>
+        <div class="chips" id="effs"></div>
+      </div>
+
+      <div class="fgroup">
+        <span class="lbl">Wie touristisch?</span>
+        <div class="slider">
+          <div class="row"><span class="val mono" id="tour-val">bis 100</span></div>
+          <input type="range" id="f-tour" min="10" max="100" step="5" value="100" aria-label="Maximale Touristendichte">
+          <div class="scale"><span>Nur Locals</span><span>Postkarte</span></div>
+        </div>
+      </div>
+
+      <div class="railfoot">
+        <b>2 418</b> Orte im Umkreis von 60 km · Stand 27.07., 04:12<br>
+        Quellen: OpenStreetMap, DATAtourisme, refuges.info, Wikidata
+      </div>
+    </aside>
+
+    <!-- Liste -->
+    <section class="results" id="results">
+      <button class="sheetgrip" id="grip" aria-label="Liste öffnen"><i></i></button>
+      <div class="rhead">
+        <span class="count" id="count">12 Orte</span>
+        <button class="sort">Nach Fahrzeit ▾</button>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <!-- Karte -->
+    <section class="mapwrap">
+      <div class="map" id="map">
+        <svg id="topo" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+        <div class="iso" id="iso"></div>
+        <div class="here" style="left:32%;top:48%" title="Valmeinier 1800"></div>
+        <div class="maptools">
+          <button class="mapbtn" id="t-iso" aria-pressed="true">Fahrzeit-Ring</button>
+          <button class="mapbtn" id="t-shade" aria-pressed="true">Höhenlinien</button>
+        </div>
+        <span class="attrib">© OpenStreetMap-Mitwirkende (ODbL) · IGN</span>
+      </div>
+
+      <!-- Signatur -->
+      <div class="band" id="band">
+        <span class="lbl">Höhenband · zum Filtern ziehen</span>
+        <span class="hint mono" id="band-hint">400 – 3 200 m</span>
+        <svg id="profile" viewBox="0 0 600 104" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="veil" id="veil-top" style="top:0;height:0"></div>
+        <div class="veil" id="veil-bot" style="bottom:0;height:0"></div>
+        <div class="grip" id="grip-hi" data-v="3200 m" style="top:25%"></div>
+        <div class="grip" id="grip-lo" data-v="400 m" style="top:97%"></div>
+      </div>
+
+      <div class="detail" id="detail" role="dialog" aria-label="Ortsdetails"></div>
+    </section>
+  </div>
+
+  <nav class="tabs" aria-label="Bereiche">
+    <button aria-pressed="true" data-tab="map"><b>◇</b>Karte</button>
+    <button aria-pressed="false" data-tab="list"><b>≡</b>Liste</button>
+    <button aria-pressed="false" data-tab="filter"><b>⚙</b>Filter</button>
+    <button aria-pressed="false" data-tab="saved"><b>☆</b>Merkliste</button>
+  </nav>
+
+</div>
+</div>
+
+<script>
+/* ═══ Demodaten ═══════════════════════════════════════════════
+   Geografie und Namen bewusst realistisch, Öffnungszeiten,
+   Bewertungen und Gastro-Namen sind erfunden. */
+const CATS = [
+  {id:'aussicht', l:'Aussicht',  ic:'△', c:'#B8763A'},
+  {id:'natur',    l:'Natur',     ic:'≈', c:'#6E8F5E'},
+  {id:'kultur',   l:'Kultur',    ic:'✦', c:'#1B5E8C'},
+  {id:'essen',    l:'Essen',     ic:'◉', c:'#BE3A2B'},
+  {id:'huette',   l:'Hütte',     ic:'⌂', c:'#4C5D67'},
+  {id:'alltag',   l:'Alltag',    ic:'•', c:'#8B9AA1'}
+];
+const EFFS = [
+  {id:'green', l:'leicht'}, {id:'blue', l:'mittel'},
+  {id:'red', l:'anspruchsvoll'}, {id:'black', l:'alpin'}
+];
+const POIS = [
+  {id:1,  n:'Aiguille Noire', cat:'aussicht', alt:2869, drive:0, walk:'2:40 Aufstieg', eff:'red', tour:22, indoor:false, season:'Juni – Okt.', os:true,
+   hours:null, sun:'20:45 – 21:25', x:24, y:26, src:['OSM','Wikidata'],
+   s:'Gipfel direkt über dem Ort. Ab der Bergstation bleiben 620 Höhenmeter über den Südgrat.'},
+  {id:2,  n:'Col du Galibier', cat:'aussicht', alt:2642, drive:48, eff:'green', tour:92, indoor:false, season:'Juni – Okt.', os:true,
+   hours:null, sun:'20:40 – 21:30', x:84, y:18, src:['OSM','DATAtourisme','Wikidata'],
+   s:'Der berühmte Pass. Vor 9 Uhr oder nach 18 Uhr fahren, dazwischen stehen die Reisebusse am Denkmal.'},
+  {id:3,  n:'Lac des Cerces', cat:'natur', alt:2408, drive:34, walk:'1:10 Zustieg', eff:'blue', tour:44, indoor:false, season:'Juli – Okt.', os:true,
+   hours:null, sun:null, x:72, y:34, src:['OSM','refuges.info'],
+   s:'Flacher Bergsee unter dem Grand Galibier. Der Weg ab Plan Lachat ist kinderwagenfrei aber gut markiert.'},
+  {id:4,  n:'Refuge du Thabor', cat:'huette', alt:2502, drive:12, walk:'3:10 Zustieg', eff:'red', tour:16, indoor:true, season:'Juni – Sept.', os:true,
+   hours:{t:'Küche 12:00 – 14:00', st:'open'}, sun:null, x:40, y:12, src:['refuges.info'],
+   s:'Bewirtschaftete Hütte im Massif du Thabor. Reservierung fürs Essen am Vortag, Tagessuppe ohne Anmeldung.'},
+  {id:5,  n:'Fort du Télégraphe', cat:'kultur', alt:1566, drive:22, eff:'green', tour:58, indoor:true, season:'ganzjährig', os:true,
+   hours:{t:'10:00 – 18:00', st:'open', closes:'in 3:40'}, sun:'20:30 – 21:10', x:62, y:62, src:['DATAtourisme','OSM','Wikidata'],
+   s:'Festung von 1885 über der Maurienne. Kasematten sind kühl und trocken, Innenhof mit Blick ins Tal.'},
+  {id:6,  n:'Notre-Dame-de-l’Assomption', cat:'kultur', alt:1430, drive:14, eff:'green', tour:62, indoor:true, season:'ganzjährig', os:true,
+   hours:{t:'09:00 – 18:30', st:'open', closes:'in 4:10'}, sun:null, x:56, y:78, src:['DATAtourisme','Wikidata'],
+   s:'Barockkirche in Valloire, innen komplett vergoldeter Hochaltar. Zehn Minuten, die sich bei Regen lohnen.'},
+  {id:7,  n:'Musée de l’Opinel', cat:'kultur', alt:556, drive:41, eff:'green', tour:70, indoor:true, season:'ganzjährig', os:true,
+   hours:{t:'Montags geschlossen', st:'shut'}, sun:null, x:14, y:88, src:['DATAtourisme'],
+   s:'Werksmuseum des Taschenmessers in Saint-Jean-de-Maurienne. Eintritt frei, eine gute Stunde.'},
+  {id:8,  n:'Forts de l’Esseillon', cat:'kultur', alt:1120, drive:52, eff:'blue', tour:48, indoor:false, season:'ganzjährig', os:true,
+   hours:null, sun:null, x:90, y:88, src:['DATAtourisme','OSM','Wikidata'],
+   s:'Fünf sardische Sperrforts über der Arc, verbunden durch die Passerelle du Diable.'},
+  {id:9,  n:'Le Fournil des Neiges', cat:'essen', alt:1800, drive:2, eff:'green', tour:30, indoor:true, season:'ganzjährig', os:true,
+   hours:{t:'07:00 – 19:30', st:'open', closes:'in 5:10'}, sun:null, x:34, y:52, src:['OSM'],
+   s:'Bäckerei an der Talstation. Brot ab 7 Uhr, ab 11 Uhr sind die Chaussons meist weg.'},
+  {id:10, n:'La Ferme du Plan', cat:'essen', alt:1520, drive:9, eff:'green', tour:36, indoor:true, season:'ganzjährig', os:true,
+   hours:{t:'Montags geschlossen', st:'shut'}, sun:null, x:44, y:66, src:['OSM','DATAtourisme'],
+   s:'Bergrestaurant in Valmeinier 1500, Diots und Croziflette. Abends nur mit Reservierung.'},
+  {id:11, n:'Fontaine du Mollard', cat:'alltag', alt:1490, drive:7, eff:'green', tour:6, indoor:false, season:'Mai – Nov.', os:true,
+   hours:{t:'immer', st:'open'}, sun:null, x:30, y:70, src:['OSM'],
+   s:'Trinkwasserbrunnen am Weiler. Letzte sichere Füllstelle vor dem Aufstieg zum Thabor.'},
+  {id:12, n:'Marché de Saint-Michel', cat:'alltag', alt:620, drive:28, eff:'green', tour:40, indoor:false, season:'ganzjährig', os:true,
+   hours:{t:'Do 08:00 – 13:00', st:'shut'}, sun:null, x:8, y:72, src:['data.gouv.fr','OSM'],
+   s:'Wochenmarkt im Tal. Käse aus dem Beaufortain, Obst deutlich günstiger als oben im Ort.'},
+  {id:13, n:'Télésiège de la Neuvache', cat:'aussicht', alt:2180, drive:4, eff:'green', tour:66, indoor:false, season:'Dez. – April', os:false,
+   hours:{t:'Winterbetrieb', st:'shut'}, sun:null, x:38, y:36, src:['OSM','DATAtourisme'],
+   s:'Sessellift zum Grat. Im Sommer steht die Bahn, der Wanderweg darunter ist aber offen.'}
+];
+
+const $ = s => document.querySelector(s);
+const state = {
+  cats:new Set(), effs:new Set(), open:false, rain:false, season:true,
+  drive:45, tour:100, altLo:400, altHi:3200, sel:null, hot:null
+};
+
+/* ── Topografischer Kartenhintergrund ───────────────────────── */
+function prng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function blob(cx,cy,r,seed,wob){
+  const rnd=prng(seed),N=26,off=[];
+  for(let i=0;i<N;i++) off.push(1+(rnd()-.5)*wob);
+  const pts=[];
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2;const k=(off[i]+off[(i+1)%N]+off[(i+N-1)%N])/3;
+    pts.push([cx+Math.cos(a)*r*k, cy+Math.sin(a)*r*k*0.72]);}
+  let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<N;i++){
+    const p0=pts[(i-1+N)%N],p1=pts[i],p2=pts[(i+1)%N],p3=pts[(i+2)%N];
+    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} `
+      +`${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} `
+      +`${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d+'Z';
+}
+function drawTopo(){
+  const g=[];
+  g.push(`<defs><clipPath id="cp"><rect width="800" height="600"/></clipPath>
+   <radialGradient id="hs" cx="30%" cy="24%" r="70%">
+     <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#B4C0AE" stop-opacity=".35"/>
+   </radialGradient></defs>
+   <rect width="800" height="600" fill="#EFF1EA"/><rect width="800" height="600" fill="url(#hs)"/>`);
+  g.push('<g clip-path="url(#cp)">');
+  // Wald
+  [[120,470,120,7],[640,540,140,9],[300,560,110,11]].forEach(([x,y,r,s])=>
+    g.push(`<path d="${blob(x,y,r,s,.5)}" fill="${'#6E8F5E'}" opacity=".13"/>`));
+  // Höhenlinien: zwei Massive
+  const peaks=[{cx:200,cy:150,base:1600,seed:3},{cx:610,cy:390,base:1500,seed:17}];
+  peaks.forEach(p=>{
+    for(let i=14;i>=1;i--){
+      const r=i*22, alt=p.base+ (15-i)*100;
+      const major=(alt%500===0);
+      g.push(`<path d="${blob(p.cx,p.cy,r,p.seed+i,.34)}" fill="none" stroke="#B8763A"
+        stroke-width="${major?1.15:.6}" opacity="${major?.55:.34}"/>`);
+      if(major&&i<12) g.push(`<text x="${p.cx+r*0.62}" y="${p.cy-r*0.42}" font-family="IBM Plex Mono, monospace"
+        font-size="9" font-style="italic" fill="#B8763A" opacity=".8">${alt}</text>`);
+    }
+  });
+  // Bach
+  g.push(`<path d="M40,120 C160,240 210,300 300,360 C380,412 430,470 520,520 C600,562 700,570 800,560"
+    fill="none" stroke="#7FA9C4" stroke-width="5" opacity=".25"/>`);
+  g.push(`<path d="M40,120 C160,240 210,300 300,360 C380,412 430,470 520,520 C600,562 700,570 800,560"
+    fill="none" stroke="#5E92B2" stroke-width="1.8"/>`);
+  // See
+  g.push(`<path d="${blob(575,205,34,41,.35)}" fill="#7FA9C4" opacity=".8"/>
+          <path d="${blob(575,205,34,41,.35)}" fill="none" stroke="#3E7695" stroke-width="1"/>`);
+  // Straße mit Kehren
+  const road=`M30,540 C120,520 150,470 230,455 C300,442 330,400 270,372
+              C215,346 240,300 320,300 C420,300 470,270 520,232 C580,188 660,170 790,120`;
+  g.push(`<path d="${road}" fill="none" stroke="#FCFDFB" stroke-width="7" stroke-linecap="round"/>`);
+  g.push(`<path d="${road}" fill="none" stroke="#D9AE5E" stroke-width="3.4" stroke-linecap="round"/>`);
+  g.push(`<text x="352" y="292" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#8A6A2E">D 1012</text>`);
+  g.push('</g>');
+  $('#topo').innerHTML=g.join('');
+}
+
+/* ── Höhenband (Signatur) ───────────────────────────────────── */
+/* Griffe werden in Prozent der Bandhöhe gesetzt, damit das Band
+   auf dem Handy flacher sein darf, ohne dass die Skala verrutscht. */
+const BAND={top:25,bot:97,min:400,max:3200};
+const y2alt = y => Math.round((BAND.max-(y-BAND.top)/(BAND.bot-BAND.top)*(BAND.max-BAND.min))/50)*50;
+const alt2y = a => BAND.top+(BAND.max-a)/(BAND.max-BAND.min)*(BAND.bot-BAND.top);
+function drawProfile(){
+  const rnd=prng(9),pts=[];
+  for(let x=0;x<=600;x+=12){
+    const t=x/600;
+    const h=1500+1050*Math.sin(t*3.1)+620*Math.sin(t*7.7+1.2)+200*(rnd()-.5);
+    pts.push([x,Math.max(400,Math.min(3200,h))]);
+  }
+  let d='M0,104';
+  pts.forEach(([x,a])=>{d+=`L${x},${(104-((a-400)/2800)*78).toFixed(1)}`});
+  d+='L600,104Z';
+  $('#profile').innerHTML=
+    `<path d="${d}" fill="#D3DACF" opacity=".55"/>
+     <path d="${d}" fill="none" stroke="#B8763A" stroke-width=".9" opacity=".7"/>`;
+}
+function syncBand(){
+  const yHi=alt2y(state.altHi), yLo=alt2y(state.altLo);
+  $('#grip-hi').style.top=yHi+'%'; $('#grip-hi').dataset.v=state.altHi+' m';
+  $('#grip-lo').style.top=yLo+'%'; $('#grip-lo').dataset.v=state.altLo+' m';
+  $('#veil-top').style.height=Math.max(0,yHi)+'%';
+  $('#veil-bot').style.height=Math.max(0,100-yLo)+'%';
+  $('#band-hint').textContent=state.altLo.toLocaleString('de')+' – '+state.altHi.toLocaleString('de')+' m';
+}
+function bandDrag(e){
+  const box=$('#band').getBoundingClientRect();
+  const y=Math.max(BAND.top,Math.min(BAND.bot,(e.clientY-box.top)/box.height*100));
+  const a=y2alt(y);
+  if(Math.abs(y-alt2y(state.altHi))<Math.abs(y-alt2y(state.altLo)))
+    state.altHi=Math.max(a,state.altLo+200);
+  else state.altLo=Math.min(a,state.altHi-200);
+  syncBand(); render();
+}
+
+/* ── Filter & Rendering ─────────────────────────────────────── */
+function match(p){
+  if(state.cats.size && !state.cats.has(p.cat)) return false;
+  if(state.effs.size && !state.effs.has(p.eff)) return false;
+  if(state.open && p.hours && p.hours.st!=='open') return false;
+  if(state.rain && !p.indoor) return false;
+  if(state.season && !p.os) return false;
+  if(p.drive>state.drive) return false;
+  if(p.tour>state.tour) return false;
+  if(p.alt<state.altLo || p.alt>state.altHi) return false;
+  return true;
+}
+function catOf(id){return CATS.find(c=>c.id===id)}
+function hoursTag(p){
+  if(!p.hours) return '<span class="tag">frei zugänglich</span>';
+  if(p.hours.st==='shut') return `<span class="tag shut">${p.hours.t}</span>`;
+  return `<span class="tag open">Offen · ${p.hours.t}</span>`;
+}
+function render(){
+  const hits=POIS.filter(match).sort((a,b)=>a.drive-b.drive);
+  $('#count').textContent=hits.length===1?'1 Ort':hits.length+' Orte';
+  $('#list').innerHTML = hits.length ? hits.map(p=>{
+    const c=catOf(p.cat);
+    return `<button class="card" data-id="${p.id}">
+      <span class="eyebrow"><span class="eff ${p.eff}"></span><span class="lbl" style="color:${c.c}">${c.l}</span>
+        <span class="lbl">${p.season}</span></span>
+      <span><h3>${p.n}</h3><p>${p.s}</p></span>
+      <span class="right"><span class="drive mono">${p.drive===0?'—':p.drive}<em>${p.drive===0?'zu Fuß':'min Fahrt'}</em></span></span>
+      <span class="facts">
+        <span class="tag alt">${p.alt.toLocaleString('de')} m</span>
+        ${p.walk?`<span class="tag">${p.walk}</span>`:''}
+        ${hoursTag(p)}
+        ${p.sun?`<span class="tag sun">Licht ${p.sun}</span>`:''}
+        ${p.tour<25?'<span class="tag">Geheimtipp</span>':''}
+      </span></button>`;
+  }).join('') : `<div class="empty"><b>Nichts passt</b>
+      Bei 45 Minuten und „nur was offen ist“ bleibt hier montags wenig übrig.
+      Zieh die Fahrzeit hoch oder schalte die Öffnungszeiten aus.</div>`;
+
+  // Pins
+  $$pins();
+  document.querySelectorAll('.card').forEach(el=>{
+    const id=+el.dataset.id;
+    el.addEventListener('mouseenter',()=>hot(id));
+    el.addEventListener('mouseleave',()=>hot(null));
+    el.addEventListener('click',()=>select(id));
+  });
+}
+function $$pins(){
+  const hits=POIS.filter(match);
+  document.querySelectorAll('.pin').forEach(n=>n.remove());
+  const map=$('#map');
+  hits.forEach(p=>{
+    const c=catOf(p.cat);
+    const b=document.createElement('button');
+    b.className='pin'+(state.sel===p.id?' sel':'');
+    b.style.left=p.x+'%'; b.style.top=p.y+'%';
+    b.dataset.id=p.id;
+    b.innerHTML=`<span class="bub" style="color:${c.c}">${c.ic}</span><span class="stem"></span><span class="nm">${p.n}</span>`;
+    b.addEventListener('mouseenter',()=>hot(p.id));
+    b.addEventListener('mouseleave',()=>hot(null));
+    b.addEventListener('click',()=>select(p.id));
+    map.appendChild(b);
+  });
+}
+function hot(id){
+  state.hot=id;
+  document.querySelectorAll('.pin,.card').forEach(el=>
+    el.classList.toggle('hot',+el.dataset.id===id));
+}
+function select(id){
+  state.sel=id; $$pins();
+  const p=POIS.find(x=>x.id===id), c=catOf(p.cat);
+  const eff=EFFS.find(e=>e.id===p.eff);
+  $('#detail').innerHTML=`
+    <button class="x" data-close-detail aria-label="Schließen">×</button>
+    <span class="lbl" style="color:${c.c}">${c.l}</span>
+    <h2>${p.n}</h2>
+    <p class="sum">${p.s}</p>
+    <div class="acts">
+      <button class="btn">Route ab Chalet</button>
+      <button class="btn ghost">☆ Merken</button>
+    </div>
+    <dl class="dl">
+      <dt>Höhe</dt><dd class="mono">${p.alt.toLocaleString('de')} m</dd>
+      <dt>Weg</dt><dd>${p.drive===0?'direkt vom Ort':p.drive+' min Fahrt'}${p.walk?' + '+p.walk:''}</dd>
+      <dt>Anspruch</dt><dd><span class="eff ${p.eff}" style="display:inline-block;vertical-align:middle;margin-right:6px"></span>${eff.l}</dd>
+      <dt>Zeiten</dt><dd>${p.hours?p.hours.t:'frei zugänglich'}</dd>
+      <dt>Saison</dt><dd>${p.season}</dd>
+      ${p.sun?`<dt>Licht</dt><dd>${p.sun} — Westflanke</dd>`:''}
+      <dt>Andrang</dt><dd>
+        <div class="meter"><i style="width:${p.tour}%"></i></div>
+        <small>${p.tour<25?'kaum in Reiseführern':p.tour>75?'Hauptattraktion':'moderat besucht'} · aus Quellenüberdeckung geschätzt</small></dd>
+    </dl>
+    <span class="lbl" style="display:block;margin-bottom:7px">Quellen</span>
+    <div class="src">${p.src.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+    <p class="lic">Geodaten ODbL, Beschreibungen je Quelle Licence Ouverte bzw. CC-BY-SA. Attribution wird pro Ort mitgeführt.</p>`;
+  $('#detail').classList.add('on');
+  $('#detail').querySelector('[data-close-detail]').addEventListener('click',closeDetail);
+}
+function closeDetail(){ $('#detail').classList.remove('on'); state.sel=null; $$pins(); }
+
+/* ── Steuerung ──────────────────────────────────────────────── */
+$('#cats').innerHTML=CATS.map(c=>{
+  const n=POIS.filter(p=>p.cat===c.id).length;
+  return `<button class="chip dot" data-cat="${c.id}" aria-pressed="false" style="--c:${c.c}">${c.l}<span class="n">${n}</span></button>`;
+}).join('');
+$('#effs').innerHTML=EFFS.map(e=>
+  `<button class="chip" data-eff="${e.id}" aria-pressed="false"><span class="eff ${e.id}"></span>${e.l}</button>`).join('');
+
+function toggleSet(el,set,key){
+  const on=el.getAttribute('aria-pressed')==='true';
+  el.setAttribute('aria-pressed',String(!on));
+  on?set.delete(key):set.add(key);
+  render();
+}
+document.querySelectorAll('[data-cat]').forEach(el=>
+  el.addEventListener('click',()=>toggleSet(el,state.cats,el.dataset.cat)));
+document.querySelectorAll('[data-eff]').forEach(el=>
+  el.addEventListener('click',()=>toggleSet(el,state.effs,el.dataset.eff)));
+
+function syncMirrors(){
+  $('#f-open').setAttribute('aria-pressed',String(state.open));
+  $('#f-rain').setAttribute('aria-pressed',String(state.rain));
+  document.querySelectorAll('[data-mirror]').forEach(el=>{
+    const k=el.dataset.mirror;
+    el.setAttribute('aria-pressed',String(k==='secret'?state.tour<=25:state[k]));
+  });
+}
+function sw(sel,key){
+  const el=$(sel);
+  el.addEventListener('click',()=>{
+    state[key]=!state[key];
+    el.setAttribute('aria-pressed',String(state[key]));
+    syncMirrors(); render();
+  });
+}
+sw('#f-open','open'); sw('#f-rain','rain'); sw('#f-season','season');
+
+document.querySelectorAll('[data-mirror]').forEach(el=>el.addEventListener('click',()=>{
+  const k=el.dataset.mirror;
+  if(k==='secret'){
+    state.tour = state.tour<=25 ? 100 : 25;
+    $('#f-tour').value=state.tour;
+    $('#tour-val').textContent='bis '+state.tour;
+  } else state[k]=!state[k];
+  syncMirrors(); render();
+}));
+$('#mfilter').addEventListener('click',()=>$('#app').classList.add('rail-open'));
+
+$('#f-drive').addEventListener('input',e=>{
+  state.drive=+e.target.value;
+  $('#drive-val').innerHTML=state.drive+'<em> min</em>';
+  $('#iso').style.width=$('#iso').style.height=(state.drive*1.7)+'%';
+  render();
+});
+$('#f-tour').addEventListener('input',e=>{
+  state.tour=+e.target.value;
+  $('#tour-val').textContent='bis '+state.tour;
+  syncMirrors(); render();
+});
+$('#rainhint').addEventListener('click',()=>{
+  state.rain=true;
+  state.cats.clear();
+  document.querySelectorAll('[data-cat]').forEach(el=>el.setAttribute('aria-pressed','false'));
+  syncMirrors(); render();
+});
+
+// Höhenband
+let dragging=false;
+$('#band').addEventListener('pointerdown',e=>{dragging=true;$('#band').setPointerCapture(e.pointerId);bandDrag(e)});
+$('#band').addEventListener('pointermove',e=>{if(dragging)bandDrag(e)});
+$('#band').addEventListener('pointerup',()=>dragging=false);
+
+// Kartenwerkzeuge
+$('#t-iso').addEventListener('click',e=>{
+  const on=e.currentTarget.getAttribute('aria-pressed')==='true';
+  e.currentTarget.setAttribute('aria-pressed',String(!on));
+  $('#iso').style.display=on?'none':'block';
+});
+$('#t-shade').addEventListener('click',e=>{
+  const on=e.currentTarget.getAttribute('aria-pressed')==='true';
+  e.currentTarget.setAttribute('aria-pressed',String(!on));
+  $('#topo').style.opacity=on?'.35':'1';
+});
+
+// Mobile
+$('#grip').addEventListener('click',()=>$('#app').classList.toggle('sheet-open'));
+document.querySelectorAll('[data-close-rail]').forEach(b=>
+  b.addEventListener('click',()=>$('#app').classList.remove('rail-open')));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');
+  const t=b.dataset.tab, app=$('#app');
+  app.classList.toggle('rail-open',t==='filter');
+  app.classList.toggle('sheet-open',t==='list'||t==='saved');
+  if(t==='map'){app.classList.remove('sheet-open');closeDetail()}
+}));
+
+// Rahmenumschalter
+document.querySelectorAll('[data-vp]').forEach(b=>{
+  if(b.tagName!=='BUTTON'||!b.closest('.seg'))return;
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.seg [data-vp]').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    $('#frame').dataset.vp=b.dataset.vp;
+    $('#app').classList.remove('rail-open','sheet-open');
+    closeDetail();
+  });
+});
+
+drawTopo(); drawProfile(); syncBand(); syncMirrors();
+$('#iso').style.left='32%'; $('#iso').style.top='48%';
+$('#iso').style.width=$('#iso').style.height=(state.drive*1.7)+'%';
+render();
+</script>
+</body>
+</html>
