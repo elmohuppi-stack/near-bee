@@ -1,365 +1,326 @@
-# Repère · Maurienne — Spezifikation & Umsetzungsplan
+# Repère — Spezifikation & Umsetzungsplan
 
-> Offline-fähige Web-App zum Filtern lokaler Sehenswürdigkeiten, Hütten, Restaurants und
-> Alltagsorte rund um Valmeinier (Savoie, FR).
-> Dieses Dokument ist die Arbeitsgrundlage für die Umsetzung mit Claude Code in VS Code.
+> Web-App zum Entdecken interessanter Orte in Europa — mit Geschichte, Kontext und der
+> Möglichkeit, tiefer zu fragen. Dazu ein praktischer Modus für den Urlaubsalltag.
 >
-> **Design-Referenz:** `docs/mockup.html` (funktionierendes Mockup, Laptop/Tablet/Handy umschaltbar)
-> **Stand:** 2026-07-27 · **Status:** Spezifikation, noch kein Code
+> **Design-Referenz:** `docs/mockup.html` (Struktur und Farbwelt; das Ortspanel darin ist
+> übernommen, siehe E10)
+> **Stand:** 2026-07-28 · **Status:** v1 — Gerüst, Daten und Bedienung stehen; die
+> inhaltliche Schicht (Texte, Bilder, Baujahre) fehlt noch
 
 ---
 
 ## 1. Ziel
 
-Eine App, die im Urlaub die Frage „Was machen wir jetzt, hier, bei diesem Wetter?" in unter
-zehn Sekunden beantwortet — auch ohne Netz, weil im Tal oft keins ist.
+Eine App, die interessante Orte **findet und erklärt** — nicht nur auflistet. Schlösser,
+Forts, Museen, Schluchten, Höhlen, Bergbauspuren, Aussichtspunkte: was ist das, wer hat es
+gebaut, wann, und warum lohnt es. Wo die Quellen dünn sind, kann man nachfragen.
 
 **Kernnutzen, in dieser Reihenfolge:**
 
-1. Filtern statt suchen: Fahrzeit, Höhe, Anspruch, Öffnungszeiten, Wetter, Andrang
-2. Offline verfügbar: alle Orte und die Basiskarte liegen lokal
-3. Teilbar: der Filterzustand steckt in der URL, ein Link ersetzt die Diskussion am Frühstückstisch
+1. **Entdecken mit Substanz** — wenige gute Treffer mit Erzähltext, Epoche und Quellen,
+   statt einer vollständigen Liste ohne Aussage
+2. **Überall in Europa** — mit Netz sofort, ohne Vorbereitung
+3. **Tiefer fragen** — zu jedem Ort, mit Belegen aus nachprüfbaren Quellen
+4. **Teilbar** — Filterzustand und jeder einzelne Ort haben eine eigene URL
 
-### Nicht-Ziele für v1
+Daneben ein zweiter Modus für den Alltag im Urlaub: Essen, Trinkwasser, Markt, Apotheke.
 
-- Kein Login, keine Nutzerkonten, kein Backend mit Datenbank
-- Keine Buchungen, keine Bewertungen von Nutzern, keine Kommentare
-- Keine Live-Abfragen gegen POI-APIs im Browser (siehe Entscheidung D1)
-- Keine Routennavigation Turn-by-Turn — nur „Route ab Chalet" als Deeplink in eine Karten-App
+### Nicht-Ziele
+
+- **Kein Login für die App selbst.** Stöbern, filtern, lesen und teilen funktioniert ohne
+  Konto. Ein Konto braucht es nur für den KI-Chat (eigene Zugangsdaten) und die
+  Admin-Seite — siehe E8.
+- Keine Buchungen, keine Nutzerbewertungen, keine Kommentare
+- Keine Turn-by-Turn-Navigation — nur „Route dorthin" als Deeplink
+- **Kein vollständiges Offline-Europa.** Offline ist leicht: Gelesenes bleibt lesbar, die
+  Karte braucht Netz. Das ist eine Datenmengen-Tatsache, keine Sparmaßnahme.
+- Kein Selfhosting von Routing oder Tiles
+- **Keine Fahrzeit ab aktueller Position** — offline unmöglich und zur Laufzeit teuer.
+  Ersatzweise Luftlinie ab Standort, klar als solche benannt.
 
 ---
 
 ## 2. Grundsatzentscheidungen
 
-| #  | Entscheidung | Begründung |
-|----|--------------|------------|
-| D1 | **Build-Time-ETL statt Runtime-APIs.** Eine Pipeline sammelt nächtlich ein, das Frontend liest nur statische Artefakte. | Gebiet ist klein (~3 000 POIs), Offline ist Pflicht, keine API-Keys im Client, keine Rate Limits im Betrieb. |
-| D2 | **Nuxt 4 mit `nuxt generate`**, komplett statisch ausgeliefert. | Kein Server nötig, deploybar auf Hetzner-Box oder CDN, passt zum bestehenden Stack. |
-| D3 | **Alle POIs in einer JSON-Datei**, clientseitig gefiltert. | Bei ~3 000 POIs sind das ~500 kB gzip. Filtern in <5 ms, kein Suchserver, offline trivial. Meilisearch erst wenn Volltext über >20 000 POIs nötig wird (siehe Ausbaustufe A2). |
-| D4 | **MapLibre GL + PMTiles**, Basemap als eine Datei im Cache Storage. | Einzige Offline-taugliche Vektorkarten-Option ohne eigenen Tile-Server. |
-| D5 | **Fahrzeit statt Luftlinie** als primäre Distanzmetrik, einmalig vorberechnet. | In Alpentälern ist Luftlinie irreführend: 8 km Luftlinie können 45 min Serpentinen sein. |
-| D6 | **Keine Google-Places-Daten.** | Deren Nutzungsbedingungen verbieten dauerhaftes Speichern und Anzeigen auf Nicht-Google-Karten — unvereinbar mit D1. |
-| D7 | **Quellen pro POI mitführen** (`sources[]`), Attribution im UI. | Lizenzpflicht bei ODbL und CC-BY-SA, und die Quellenüberdeckung ist gleichzeitig das Signal für den Andrang-Score (siehe 5.4). |
+| #   | Entscheidung | Begründung |
+|-----|--------------|------------|
+| E1  | **Europaweit, online live** per Bbox-Abfrage; einzelne Gebiete zusätzlich ladbar | Europa vorzubauen ist unmöglich (Millionen POIs, Gigabytes); pro Gebiet auf Abruf ist billig und skaliert mit Nutzung |
+| E2  | **Leichtes Offline.** Gelesenes bleibt lesbar, Karte braucht Netz | Offline *und* Europa ohne Download gibt es nicht. Der ehrliche Mittelweg statt eines gebrochenen Versprechens |
+| E3  | **Zwei Modi als Filter:** „Entdecken" und „Praktisch" | Entdecken will Tiefe und wenige Treffer, Praktisch will Vollständigkeit und Nähe. In einer Liste gewinnt sonst immer die Masse der Brunnen |
+| E4  | **Themen: Geschichte & Epoche · Höhlen & Karst · Bergbau & Industrie.** Geologie später | Die drei kommen alle aus OSM und Wikidata. Geologie braucht WMS-Dienste pro Land — eigener Aufwand, eigene Stufe |
+| E5  | **Karte aus fremder Vektorquelle** (kein Key), null lokaler Speicher | Ein Kartenbild kostet online nichts. Lokale Speicherung war ausschließlich ein Offline-Artefakt |
+| E6  | **Google-Maps-Deeplink** für „bring mich hin"; Fahrzeit-*Filter* entfällt vorerst | Der Deeplink ist kostenlos und keyfrei. Der Filter braucht Vorberechnung; Googles ToS verbieten das Speichern von Matrix-Ergebnissen ohnehin. Isochronen später |
+| E7  | **Datenbeschaffung über Geofabrik-Länderauszüge und `osmium`**, nicht über Overpass zur Laufzeit | Gemessen: ein Overpass-Lauf dauert Minuten und scheitert oft (504/429). Als Cache-Füller hieße das, der erste Nutzer in einem neuen Gebiet wartet Minuten — Overpass wäre damit doch im Nutzerpfad. Eigene Kopie: kein Rate-Limit, wiederholbar, Minuten statt Stunden. Overpass bleibt Entwicklungswerkzeug für einzelne Gebiete |
+| E8  | **Login nur für KI-Chat und Admin-Seite**, nicht für die App. Nutzer bringen eigene KI-Zugangsdaten mit | Der Chat auf eigene Kosten braucht eine Stelle, an der die Zugangsdaten liegen. Stöbern, filtern, lesen und teilen bleibt ohne Konto — das hält die Entdeckung reibungsfrei und die Menge personenbezogener Daten klein |
+| E15 | **Fremde API-Schlüssel echt verschlüsselt** (AES-256-GCM), Schlüsselmaterial in einer Env-Variable außerhalb der Datenbank. Nach dem Speichern nur noch maskiert anzeigen, Löschung mit dem Konto | Der Schlüssel muss *benutzbar* bleiben, also verschlüsselt statt gehasht. Liegt das Schlüsselmaterial in derselben Datenbank, ist die Verschlüsselung wertlos. Ein Leck würde fremde Konten auf Kosten unserer Nutzer belasten — das ist die eigentliche Haftung |
+| E16 | **Antwort-Cache bleibt gemeinsam**, obwohl jeder mit eigenem Schlüssel fragt | Wer ein Bauwerk gebaut hat, hängt nicht davon ab, wessen Schlüssel die Antwort bezahlt hat. Der Cache ist der Mechanismus, der die App inhaltlich wachsen lässt; pro Nutzer wäre er wertlos. Preis: Fragen und Antworten werden gespeichert und anderen gezeigt — das gehört offengelegt |
+| E9  | **Nutzerkreis bleibt offen.** IP-Limits, Antwort-Cache, Kostendeckel fail-closed | Dieselbe Architektur trägt Familie und kleine Öffentlichkeit; die Entscheidung darf nachträglich fallen |
+| E10 | ~~Detail als Vollseite~~ → **Ortsdetails als Panel über der Karte**, Auswahl in der URL (`?ort=…`); auf dem Handy ein Sheet von unten | **Am Gebauten verworfen.** Die Vollseite war für Erzähltext und Chat gedacht, aber der Normalfall ist ein Ort mit drei Fakten — dafür ist eine ganze Seite absurd und der Kartenkontext verloren. Die Auswahl steckt trotzdem in der URL: teilbar, Zurück-Button schließt, Karte behält Ausschnitt und Zoom. Braucht der Chat später mehr Platz, bekommt er einen eigenen Ausklapp-Schritt |
+| E17 | **Kartenausschnitt folgt den Treffern**, in dieser Rangfolge: freigegebener Standort → gewählter Ort (nur wenn hinter dem Panel) → Trefferausschnitt | Fester `zoom: 9` auf die Gebietsmitte hatte nichts damit zu tun, wo die Treffer liegen: bei 10-km-Daten zeigte die Karte 200 km Breite mit einem Klumpen darin. Bewegung nur, wenn sie etwas nützt — jede unnötige Animation wirkt wie ein Fehler |
+| E18 | **Standort nur auf ausdrückliche Anforderung**, ausschließlich im Speicher | Die Datenschutzerklärung sagt zu: keine Speicherung, keine Übertragung. `useUserLocation` ist die Stelle, an der die Zusage eingehalten wird — ein Test prüft, dass `localStorage` und `sessionStorage` leer bleiben |
+| E11 | **Ein Ergebnisraum, vier Linsen** (Karte/Liste/Galerie/Zeitleiste), zwei Einstiege (Routen, Merkliste), alles andere in die Filterschiene | Neun Oberflächen sind nicht neun gleichartige Dinge. Vier Blicke auf dieselben Daten brauchen einen Umschalter, keine vier Navigationspunkte |
+| E12 | **IGN-Kartografie behalten**, für Fotoflächen erweitern, Kontrast korrigieren | Die Palette liest sich kartografisch und archivarisch — das passt zum Entdecken besser als zum ursprünglichen Zweck |
+| E13 | **Keine Google-Places-Daten** | Deren ToS verbieten dauerhaftes Speichern und Anzeigen auf Nicht-Google-Karten |
+| E14 | **Quellen pro POI mitführen** (`sources[]`), Attribution im UI | Lizenzpflicht bei ODbL und CC-BY-SA; die App ist öffentlich erreichbar, damit greift Share-alike ab Tag 1 |
 
 ---
 
-## 3. Repo-Struktur
+## 3. Datenquellen
+
+### 3.1 Europaweit tragend — alle ohne Key
+
+| Quelle | Liefert | Lizenz |
+|---|---|---|
+| **OpenStreetMap** (Overpass) | Objekt, Typ, Koordinaten, Öffnungszeiten, Höhe | ODbL-1.0, Attribution Pflicht |
+| **Wikidata** (SPARQL) | Baujahr (P571), Bauherr/Architekt (P84), Denkmalstatus (P1435), UNESCO, Höhlenmaße, Bild (P18) | CC0 |
+| **Wikipedia / Wikivoyage** | Erzähltext | CC-BY-SA |
+| **Wikimedia Commons** | Bilder | je Datei |
+| **Wikipedia-Pageviews** | Popularitätssignal für `crowdLevel` | frei |
+| **Open-Meteo** | Wetter (nur online) | frei |
+
+Wikidata ist der Schlüssel zum Inhaltsanspruch: es ist **abfragbar**, wie OSM es nicht ist
+— „alle Burgen in diesem Gebiet mit Baujahr" beantwortet nur Wikidata. Es speist auch die
+Zeitleiste. Wikivoyage ist unterschätzt: reiseorientierte Beschreibungen mit Koordinaten,
+genau im gewünschten Ton.
+
+### 3.2 Overpass-Abfrage
+
+Für das Themenspektrum relevant, jeweils **`nwr[...]`** statt `node[...]`:
 
 ```
-repere/
-├── app/                        # Nuxt 4 App-Verzeichnis
-│   ├── components/
-│   │   ├── AppHeader.vue
-│   │   ├── FilterRail.vue      # Filterschiene / Sheet
-│   │   ├── QuickChips.vue      # Schnellfilter für Tablet + Handy
-│   │   ├── PoiList.vue
-│   │   ├── PoiCard.vue
-│   │   ├── PoiDetail.vue
-│   │   ├── MapCanvas.vue       # MapLibre
-│   │   ├── ElevationBand.vue   # Signature-Element, Höhenfilter
-│   │   └── ui/                 # Chip, Switch, RangeSlider, Sheet
-│   ├── composables/
-│   │   ├── usePois.ts          # Laden + Filtern
-│   │   ├── useFilters.ts       # State ⇄ URL
-│   │   ├── useOpeningHours.ts  # opening_hours-Auswertung
-│   │   └── useWeather.ts       # Open-Meteo, nur online
-│   ├── assets/css/tokens.css   # Design-Tokens aus dem Mockup
-│   └── pages/index.vue
-├── pipeline/                   # ETL, läuft nicht im Browser
-│   ├── sources/
-│   │   ├── osm.ts
-│   │   ├── datatourisme.ts
-│   │   ├── refuges.ts
-│   │   ├── wikidata.ts
-│   │   └── datagouv.ts
-│   ├── steps/
-│   │   ├── normalize.ts
-│   │   ├── dedupe.ts
-│   │   ├── enrich.ts           # Höhe, Wiki-Text, Bild, Tags
-│   │   ├── drivetime.ts        # Isochronen / Matrix
-│   │   └── score.ts            # Andrang, Regenfestigkeit
-│   ├── schema.ts               # Zod-Schema, single source of truth
-│   └── run.ts                  # CLI: pnpm pipeline
-├── public/data/
-│   ├── pois.json               # Ergebnis der Pipeline
-│   └── meta.json               # Stand, Zähler, Attribution
-├── public/tiles/basemap.pmtiles
-├── docs/
-│   ├── PLAN.md                 # dieses Dokument
-│   └── mockup.html
-└── .github/workflows/pipeline.yml
+historic=castle|ruins|fort|archaeological_site|memorial|city_gate|mine
+natural=cave_entrance|peak|saddle|waterfall|spring|glacier|water
+geological=outcrop|palaeontological_site|volcanic_vent
+man_made=mineshaft|adit
+tourism=viewpoint|attraction|museum|artwork|alpine_hut
+leisure=nature_reserve
+# Modus "praktisch":
+amenity=restaurant|cafe|bar|marketplace|drinking_water|pharmacy|toilets|fuel
+shop=bakery|cheese|greengrocer|supermarket
 ```
+
+> **Regeln:** `nwr` statt `node`, sonst fehlen Seen (Way), Gletscher (Way),
+> Schutzgebiete (Relation) und alles, was als Gebäude erfasst ist. `out center tags;`
+> macht daraus Punktgeometrie. `timeout:180`. Pro Tag-Gruppe getrennt abfragen und in
+> `pipeline/.cache/` zwischenspeichern — das liefert nebenbei die Trefferzahl je Gruppe.
+> Overpass ist eine Gemeinschaftsressource: maximal ein Lauf je Gebiet und Nacht.
+
+### 3.3 Optional, regional
+
+Nur einsetzen, wo ein Land nachweislich zu dünn ist: DATAtourisme (FR — Zugang über den
+täglichen Bulk-Flux des „diffuseur", nicht über eine paginierte REST-API), refuges.info
+(FR/Alpen/Pyrenäen), nationale Denkmallisten (FR „POP"/Mérimée offen, DE pro Bundesland
+verstreut), Höhlenkataster (fragmentiert, oft absichtlich geschlossen — Höhlenschutz).
+
+> Vor der Umsetzung jeder Quelle: **Doku ziehen und Parameter verifizieren.** Die hier
+> genannten Endpunkte sind Stand Juli 2026.
 
 ---
 
 ## 4. Datenmodell
 
-`pipeline/schema.ts` — dieses Schema gilt für Pipeline **und** Frontend.
+`shared/schema.ts` — Nuxt 4 stellt `shared/` mit `#shared`-Alias bereit. Das Frontend
+importiert nur den **Typ** (`import type`), damit Zod nicht ins Client-Bundle wandert;
+validiert wird an der Pipeline-Grenze.
 
 ```ts
-import { z } from 'zod'
-
-export const Category = z.enum([
-  'aussicht',   // Gipfel, Cols, Panoramen
-  'natur',      // Seen, Wasserfälle, Schluchten, Schutzgebiete
-  'kultur',     // Forts, Kirchen, Museen, Dörfer
-  'essen',      // Restaurants, Bäckereien, Bars
-  'huette',     // Refuges, Cabanes, Gîtes
-  'alltag'      // Märkte, Trinkwasser, Spielplätze, Apotheken, Parkplätze
-])
-
-export const Effort = z.enum(['green', 'blue', 'red', 'black'])
-// green = fahren + <15 min gehen · blue = Wanderung bis 400 hm
-// red = >400 hm oder ausgesetzt · black = alpines Gelände
-
 export const Poi = z.object({
-  id: z.string(),                       // stabil: "osm:node/123456" oder "dt:<uuid>"
-  name: z.string(),
+  id: z.string(),                        // "osm:node/123456" | "wd:Q4115712"
+  nameLocal: z.string(),
+  nameDe: z.string().nullable(),
+  nameEn: z.string().nullable(),
+  mode: z.enum(['entdecken', 'praktisch']),
   cat: Category,
+  themes: z.array(z.enum(['geschichte', 'hoehlen', 'bergbau'])),
   lat: z.number(), lng: z.number(),
-  elevation: z.number().nullable(),      // Meter
-  driveMinutes: z.number().nullable(),   // ab Basispunkt, aus Routing
-  walkMinutes: z.number().nullable(),    // Zustieg zu Fuß
-  ascent: z.number().nullable(),         // Höhenmeter Zustieg
-  effort: Effort,
+  elevation: z.number().nullable(),
+  elevationSource: z.enum(['osm', 'dem', 'wikidata']).nullable(),
+  inception: z.number().nullable(),      // Wikidata P571 → Zeitleiste
+  epoch: Epoch.nullable(),               // abgeleitet aus inception
+  openingStatus: z.enum(['open','closing-soon','closed','always','unknown']),
   openingHours: z.string().nullable(),   // OSM-Syntax, roh
-  seasonMonths: z.array(z.number().int().min(1).max(12)), // [6,7,8,9,10]
-  indoor: z.boolean(),                   // regenfest
-  crowdScore: z.number().min(0).max(100),// 0 = Geheimtipp, 100 = Postkarte
-  aspect: z.enum(['N','NE','E','SE','S','SW','W','NW']).nullable(), // für Lichtfenster
-  summary: z.string().nullable(),        // 1–2 Sätze, aus Quelle oder generiert
-  image: z.string().url().nullable(),
-  tags: z.array(z.string()),             // "mit Kindern", "kinderwagentauglich", "4x4", …
+  seasonMonths: z.array(z.number().int().min(1).max(12)),
+  rainproof: z.enum(['indoor', 'sheltered', 'no']),
+  crowdLevel: z.enum(['geheimtipp', 'bekannt', 'postkarte']),
+  summary: z.string().nullable(),
+  summarySource: z.enum(['wikipedia','wikivoyage','generated']).nullable(),
+  image: Image.nullable(),               // url + Urheber + Lizenz
+  walkMinutes: z.number().nullable(),
+  ascent: z.number().nullable(),
+  sacScale: z.string().nullable(),
+  tags: z.array(z.string()),
   url: z.string().url().nullable(),
-  phone: z.string().nullable(),
   wikidataId: z.string().nullable(),
-  sources: z.array(z.object({
-    id: z.string(),                      // "osm" | "datatourisme" | "refuges" | "wikidata" | "datagouv"
-    ref: z.string(),                     // Original-ID
-    license: z.string()                  // "ODbL-1.0" | "LO-2.0" | "CC-BY-SA-2.0" | …
-  })).min(1)
+  sources: z.array(Source).min(1),       // id + ref + license
 })
-
-export type Poi = z.infer<typeof Poi>
 ```
 
-**Basispunkt** (konfigurierbar in `pipeline/config.ts`):
+**Roh mitführen, abgeleitetes im Frontend rechnen** — `effort`, `rainproof`,
+„heute begehbar", `epoch` aus `walkMinutes`/`ascent`/`sacScale`/`inception`/`seasonMonths`.
+Dann ist jede Schwelle ohne ETL-Lauf justierbar. In der Pipeline bleibt nur, was Netz
+kostet: Höhen, Texte, Bilder, Scores.
+
+`meta.json` trägt `schemaVersion`, Zähler je Quelle, Attributionstexte und den Stand.
+Ohne Versionsfeld brechen Feldumbenennungen hinter einem Service Worker stumm.
+
+---
+
+## 5. Pipeline
+
+```
+fetch (parallel je Quelle, gecacht)
+  └─ normalize   Rohdaten je Quelle auf das Schema abbilden
+      └─ dedupe  quellenübergreifend zusammenführen
+          └─ enrich   Höhe, Wiki-Text, Bild, Tags, Epoche
+              └─ narrate  fehlende Texte aus Fakten bilden (Rolle A, §8)
+                  └─ score  crowdLevel aus Pageviews
+                      └─ emit  + Zod-Validierung
+```
+
+Jeder Schritt schreibt sein Zwischenergebnis und ist einzeln wiederholbar
+(`pnpm pipeline --from=dedupe`). Gebiete sind **Konfiguration, nicht Code**:
 
 ```ts
-export const BASE = { lat: 45.1832, lng: 6.4823, label: 'Valmeinier 1800' }
-export const BBOX = { south: 45.00, west: 6.10, north: 45.60, east: 6.90 } // ~60 km
+// pipeline/regions/valmeinier.ts
+export default defineRegion({
+  id: 'valmeinier',
+  label: 'Valmeinier',
+  center: { lat: 45.1832, lng: 6.4823 },
+  radiusKm: 60,                    // BBOX wird daraus berechnet, nicht hart geschrieben
+  bias: { south: 1.4, west: 1.2 }, // Talverlauf: nach Süden weiter, nach Norden knapper
+})
 ```
 
----
+### 5.1 Dedupe
 
-## 5. Datenquellen
+Reihenfolge, erster Treffer gewinnt:
 
-### 5.1 OpenStreetMap (Overpass) — Basis, kein Key
+1. **Harte Identität:** gleiche `wikidataId` → zusammenführen
+2. **Distanzband + Name:** ≤ 100 m für punktförmige, ≤ 400 m für Flächenobjekte; die
+   nötige Namensähnlichkeit steigt mit der Distanz (nah 0,80 genügt, fern 0,95)
+3. Sonst getrennt
 
-Endpoint: `https://overpass-api.de/api/interpreter` (POST, `data=`)
-Lizenz: **ODbL-1.0**, Attribution „© OpenStreetMap-Mitwirkende" ist Pflicht.
-
-Beispielabfrage (Bounding Box in Overpass-Reihenfolge `south,west,north,east`):
-
-```
-[out:json][timeout:120];
-(
-  node["tourism"~"^(viewpoint|attraction|museum|artwork|picnic_site|alpine_hut|wilderness_hut)$"](45.00,6.10,45.60,6.90);
-  node["historic"](45.00,6.10,45.60,6.90);
-  node["natural"~"^(peak|saddle|waterfall|spring|cave_entrance|glacier)$"](45.00,6.10,45.60,6.90);
-  node["amenity"~"^(restaurant|cafe|bar|marketplace|drinking_water|toilets|pharmacy|fuel)$"](45.00,6.10,45.60,6.90);
-  node["shop"~"^(bakery|cheese|greengrocer|supermarket)$"](45.00,6.10,45.60,6.90);
-  node["leisure"~"^(playground|swimming_pool|nature_reserve)$"](45.00,6.10,45.60,6.90);
-  way["tourism"="attraction"](45.00,6.10,45.60,6.90);
-  way["historic"](45.00,6.10,45.60,6.90);
-);
-out center tags;
-```
-
-Gebraucht werden: `name`, `name:de`, `ele`, `opening_hours`, `website`, `phone`, `wheelchair`,
-`seasonal`, `wikidata`, `wikipedia`, `indoor`/`building`, `access`.
-
-> **Regeln:** `out center` liefert für Ways einen Mittelpunkt, damit alles Punktgeometrie wird.
-> Overpass ist eine Gemeinschaftsressource: maximal ein Lauf pro Nacht, Ergebnis unter
-> `pipeline/.cache/` zwischenspeichern und bei Entwicklungsläufen von dort lesen.
-
-### 5.2 DATAtourisme — redaktionelle Sehenswürdigkeiten
-
-Basis: `https://api.datatourisme.fr/v1` · Doku: `/v1/docs`, Swagger: `/v1/swagger`
-Auth: Header `X-API-Key` (kostenloser Key über datatourisme.fr/utiliser-les-donnees)
-Lizenz: je Produzent, meist **Licence Ouverte 2.0**; `hasBeenCreatedBy` pro POI mitführen.
-
-**Quoten:** ~1 000 Requests/Stunde, max. 10 req/s, `page_size` max. 250.
-
-```http
-GET /v1/placeOfInterest
-  ?geo_bounding=45.60,6.10,45.00,6.90      # top_left_lat,top_left_lon,bottom_right_lat,bottom_right_lon
-  &lang=fr,de,en
-  &page_size=250
-  &fields=uuid,label,type,isLocatedAt.geo,isLocatedAt.address,hasDescription,
-          hasBeenCreatedBy,hasContact,hasMainRepresentation,lastUpdate,
-          openingHoursSpecification,isAccessibleForFree,hasTheme
-X-API-Key: $DATATOURISME_KEY
-```
-
-Alternativ punktbasiert: `geo_distance=45.1832,6.4823,60km`.
-
-Paginierung **immer** über `meta.next` durchlaufen, nicht über `page` — der direkte
-Seitenzugriff endet bei 10 000 Ergebnissen.
-
-Kontrolliertes Vokabular für die Kategoriezuordnung über
-`GET /v1/thesaurus/{code}` mit `code` ∈ `Theme`, `Amenity`, `PointOfInterestClass`,
-`DifficultyLevel`, `PeopleAudience`, `LocomotionMode`, `Rating`.
-Diese Thesauri einmal ziehen und als Mapping-Tabelle nach `Category` ins Repo legen.
-
-> DATAtourisme liefert Beschreibungen automatisch auch auf Deutsch — `lang=fr,de,en`
-> anfragen und im Frontend in dieser Reihenfolge auf den ersten vorhandenen Text zurückfallen.
-
-### 5.3 refuges.info — Hütten, Quellen, Biwaks
-
-Basis: `https://www.refuges.info/api` · Doku: `/api/doc/` · **kein Key, read-only**
-Lizenz: **CC-BY-SA-2.0** (eigene Daten); die Such-Endpunkte können zusätzlich OSM-Daten
-unter ODbL zurückgeben — Herkunft pro Datensatz prüfen und in `sources` unterscheiden.
-
-```
-GET /api/bbox?bbox=6.10,45.00,6.90,45.60&format=geojson&nb_points=all&detail=complet
-GET /api/massif?massif=<id>&format=geojson&nb_points=all
-```
-
-Typen: cabane non gardée, refuge gardé, gîte d'étape, point d'eau, grotte,
-passage délicat, bâtiment en montagne. Parameternamen gegen `/api/doc/` verifizieren.
-
-### 5.4 Wikidata + Wikipedia — Kontext, Bilder, Andrang-Signal
-
-SPARQL: `https://query.wikidata.org/sparql` (`Accept: application/sparql-results+json`,
-eigener User-Agent mit Kontaktadresse).
-
-```sparql
-SELECT ?item ?itemLabel ?coord ?ele ?image ?article WHERE {
-  SERVICE wikibase:around {
-    ?item wdt:P625 ?coord .
-    bd:serviceParam wikibase:center "Point(6.4823 45.1832)"^^geo:wktLiteral .
-    bd:serviceParam wikibase:radius "60" .
-  }
-  OPTIONAL { ?item wdt:P2044 ?ele }
-  OPTIONAL { ?item wdt:P18 ?image }
-  OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "de,fr,en" }
-}
-```
-
-Kurztext je Artikel: `https://fr.wikipedia.org/api/rest_v1/page/summary/{titel}` →
-`extract` auf 1–2 Sätze kürzen. Bild aus `P18` über Wikimedia Commons,
-Urheber und Lizenz mitspeichern.
-
-### 5.5 data.gouv.fr / IGN — Ergänzungen
-
-- Wochenmärkte Frankreich (Datensatz „marchés"), auf Departement 73 filtern
-- Höhen: `https://api.open-meteo.com/v1/elevation?latitude=…&longitude=…` (bis 100 Punkte
-  pro Anfrage) als einfache Variante; IGN-Höhenmodell über die Géoplateforme als genauere
-  Alternative — Endpunkt vor der Umsetzung verifizieren, die IGN-Dienste sind auf
-  `data.geopf.fr` migriert
-- Overture Places (GeoParquet auf S3) nur als Lückenfüller, wenn OSM und DATAtourisme
-  gemeinsam dünn sind. Achtung: kein Web-Endpoint, muss lokal indiziert werden, und die
-  Qualität ist im ländlichen Frankreich schwankend. **In v1 weglassen.**
-
-### 5.6 Laufzeit-Quellen (nur online, nie in `pois.json`)
-
-- Wetter: `https://api.open-meteo.com/v1/forecast?latitude=…&longitude=…&hourly=temperature_2m,precipitation_probability,weather_code&timezone=Europe%2FParis`
-  Pro Höhenlage getrennt abfragen, nicht pro Ort — 500 Höhenmeter sind ein anderes Wetter.
-- Sonnenstand: `suncalc` lokal rechnen, keine API.
-
----
-
-## 6. Pipeline
-
-`pnpm pipeline` → `pipeline/run.ts`, Schritte strikt sequenziell, jeder Schritt schreibt
-sein Zwischenergebnis nach `pipeline/.cache/<step>.json` und ist einzeln wiederholbar
-(`pnpm pipeline --from=dedupe`).
-
-### 6.1 Ablauf
-
-```
-fetch (parallel je Quelle)
-  └─ normalize   → Rohdaten je Quelle auf das Poi-Schema abbilden
-      └─ dedupe  → quellenübergreifend zusammenführen
-          └─ enrich   → Höhe, Wiki-Text, Bild, Tags, Aspekt
-              └─ drivetime → Fahrzeit + Zustieg
-                  └─ score → crowdScore, indoor, effort
-                      └─ emit → public/data/pois.json + meta.json
-```
-
-### 6.2 Dedupe-Regeln
-
-Reihenfolge der Prüfung, erster Treffer gewinnt:
-
-1. **Harte Identität:** gleiche `wikidataId` oder gleiche `ref:FR:SIRET` → zusammenführen
-2. **Räumlich + Name:** gleiche H3-Zelle (Auflösung 10, ~65 m Kantenlänge) inklusive
-   Nachbarzellen **und** normalisierter Name mit Jaro-Winkler ≥ 0.88 → zusammenführen
-3. Sonst: getrennte POIs
-
-Namensnormalisierung: Kleinschreibung, Akzente entfernen, führende Artikel und
-Gattungswörter strippen (`le`, `la`, `les`, `restaurant`, `hôtel`, `chalet`, `refuge de`),
-Mehrfach-Leerzeichen kollabieren.
-
-Feldpriorität beim Zusammenführen — nicht „letzte Quelle gewinnt", sondern pro Feld:
+**Niemals über `cat` hinweg verschmelzen.** Das Gattungswort (`lac`, `chalet`, `refuge`)
+ist Typsignal, nicht Rauschen — es zu strippen macht aus „Chalet des Cerces" und
+„Lac des Cerces" ein Objekt. Feldpriorität pro Feld, nicht „letzte Quelle gewinnt":
 
 | Feld | Priorität |
-|------|-----------|
-| `name` | DATAtourisme → OSM → Wikidata |
-| `openingHours` | OSM → DATAtourisme |
+|---|---|
+| `nameLocal` | OSM → Wikidata |
+| `openingHours` | OSM |
 | `elevation` | OSM `ele` → Höhenmodell → Wikidata |
-| `summary` | Wikipedia → DATAtourisme → generiert |
-| `lat`/`lng` | OSM → refuges.info → DATAtourisme |
-| `image` | Wikimedia Commons → DATAtourisme |
+| `summary` | Wikipedia → Wikivoyage → generiert |
+| `inception` | Wikidata |
+| `image` | Commons → Wikidata |
 
-`sources[]` sammelt **alle** beteiligten Quellen — das ist die Grundlage für `crowdScore`.
+`sources[]` sammelt **alle** beteiligten Quellen. Die Pipeline schreibt zusätzlich einen
+`dedupe-report.json` mit jeder Verschmelzung und jedem Beinahe-Fall, damit 50 Fälle in
+fünf Minuten durchsehbar sind.
 
-### 6.3 Enrichment
+### 5.2 Öffnungszeiten
 
-- **Höhe** ergänzen, wo `ele` fehlt (gebündelt, 100 Punkte pro Anfrage)
-- **`summary`** kürzen auf max. 180 Zeichen, keine Marketingfloskeln. Wo keine Quelle
-  existiert, aus den Tags generieren (Muster: „Trinkwasserbrunnen am Weiler, 1 490 m").
-- **`tags`** halbautomatisch: Regelwerk zuerst (aus OSM-Tags ableitbar:
-  `wheelchair=yes` → „barrierefrei", `amenity=drinking_water` → „Trinkwasser"),
-  Rest per Embedding-Klassifikation über den `summary`-Text gegen eine feste Tag-Liste.
-  Freies LLM-Tagging vermeiden, sonst driftet das Vokabular.
-- **`aspect`** aus dem Höhenmodell: Gefällerichtung im 200-m-Umfeld → Himmelsrichtung.
-  Nur für `cat === 'aussicht'` nötig, treibt das Lichtfenster im UI.
+Fünf Zustände, nicht drei: `open` · `closing-soon` (< 45 min) · `closed` (mit Grund) ·
+`always` (frei zugänglich, kein Tag nötig) · **`unknown`** (Tag erwartbar, aber nicht
+vorhanden).
 
-### 6.4 Fahrzeit
+`unknown` ist im ländlichen OSM der **Normalfall**, nicht der Rand. Der Filter braucht
+deshalb einen expliziten Umgang damit (Schalter „unbekannte einschließen", Standard: ja)
+und muss die Zahl nennen: „12 offen · 37 ohne Angabe". Ein Filter, der ein Drittel der
+Orte lautlos verschluckt, ist schlimmer als kein Filter.
 
-Einmalig pro POI ab `BASE`. Optionen:
+Auswertung mit `opening_hours` (npm), Zeitzone der Region. Für Feiertage (`PH`) braucht
+die Bibliothek ein Nominatim-artiges Ortsobjekt (`{lat, lon, address:{country_code, state}}`),
+sonst werden `PH`-Regeln stumm ignoriert.
 
-- **Klein:** OpenRouteService Matrix-API, kostenloser Key, `driving-car`, in Blöcken
-- **Autark:** Valhalla im Docker-Container mit einem OSM-Auszug der Region, `sources_to_targets`
+### 5.3 crowdLevel
 
-`walkMinutes` und `ascent` nur für POIs ohne Straßenanbindung; wenn kein Routing-Profil
-vorliegt, aus Luftlinie und Höhendifferenz nach der DAV-Formel schätzen und das Feld als
-geschätzt markieren.
+Drei Stufen: `geheimtipp` · `bekannt` · `postkarte`. Aus **Wikipedia-Pageviews**
+(Monatsmittel, keyfrei) plus unabhängigen OSM-Signalen (Parkplatz im Umfeld,
+Wanderrouten-Relation, `tourism=attraction`). Keine 0–100-Skala, kein Prozentbalken —
+die Daten tragen diese Präzision nicht.
 
-### 6.5 Scores
+### 5.4 Abnahme
 
+Zod-Parse grün · Zähler je Kategorie innerhalb von Ober- **und** Untergrenze (die Abfrage
+überproduziert `praktisch` sonst massiv) · keine Duplikate laut Regel 2 · jeder POI hat
+mindestens eine Quelle mit Lizenz · jeder POI hat einen Text mit erkennbarem
+`summarySource`.
+
+---
+
+## 6. Backend und Datenbeschaffung
+
+### 6.1 Grundregel
+
+**Die Berechnung braucht große Daten, das Ergebnis ist winzig.** Gemessen an den ersten 790
+POIs: 474 kB roh, **31 kB gzip**, 1,6 ms parsen, 0,08 ms filtern. Auf 3 000 POIs
+hochgerechnet ~120 kB gzip — Faktor 10 bis 20 unter der Zielmarke von 1–2 Sekunden. Das
+Nadelöhr ist die Karte, nicht die Daten. Das alte Budget von 800 kB gzip war weit zu
+pessimistisch.
+
+### 6.2 Datenbeschaffung: Geofabrik + osmium
+
+Drei Schritte je Land, auf dem Server:
+
+```bash
+curl -o /tmp/austria.pbf https://download.geofabrik.de/europe/austria-latest.osm.pbf
+osmium tags-filter /tmp/austria.pbf $(TAGS) -o data/austria-poi.pbf
+rm /tmp/austria.pbf        # Rohdatei sofort weg
 ```
-crowdScore  = 40 · (Quellenanzahl / max. Quellenanzahl)
-            + 30 · (hat Wikipedia-Artikel ? 1 : 0)
-            + 30 · (Anzahl Sprachversionen des Wikipedia-Artikels, normiert)
-indoor      = true bei Kategorie Museum/Kirche/Restaurant, OSM `building`,
-              DATAtourisme-Typ mit Innenraum
-effort      = Regelwerk aus walkMinutes + ascent + OSM `sac_scale`/`trail_visibility`
-```
 
-`crowdScore` ist eine Schätzung und wird im UI auch so benannt („aus Quellenüberdeckung
-geschätzt"). Keine erfundene Präzision, keine Sterne.
+`rm` direkt nach dem Filtern ist der Kern: **es braucht nie Platz für alle Länder
+gleichzeitig, nur für das größte einzeln.** Spitzenbedarf ~5 GB (Deutschland oder
+Frankreich), gefiltertes Ergebnis danach ~90 MB je Land. Ein 40-GB-Server trägt Deutschland,
+Frankreich, Italien und Österreich bequem.
 
-### 6.6 Ausgabe
+Streamen ohne Zwischendatei geht nicht: `tags-filter` muss zweimal über die Daten, um die
+von Flächen referenzierten Knoten mitzunehmen.
 
-`public/data/pois.json`: Array, nach `driveMinutes` sortiert, Koordinaten auf 5
-Dezimalstellen gerundet, `null`-Felder weggelassen.
-`public/data/meta.json`: `generatedAt`, Anzahl je Quelle, Attributionstexte, BBOX, Basispunkt.
+**Was osmium nicht liefert:** Overpass rechnet mit `out center` den Flächenmittelpunkt.
+Bei osmium kommt die echte Geometrie, der Mittelpunkt wird in der Pipeline berechnet.
 
-**Abnahme:** `pois.json` validiert gegen das Zod-Schema, gzip < 800 kB, keine Duplikate
-laut Dedupe-Regel 2, jeder POI hat mindestens eine Quelle mit Lizenz.
+| Land | `.osm.pbf` | nach Filter (Schätzung) |
+|---|---|---|
+| Österreich | ~0,8 GB | ~20 MB |
+| Italien | ~2 GB | ~40 MB |
+| Frankreich | ~4,5 GB | ~80 MB |
+| Deutschland | ~4,5 GB | ~90 MB |
+
+### 6.3 Auslösen: Makefile, Timer, Admin-Seite
+
+`make import COUNTRY=austria` — per SSH oder als wöchentlicher systemd-Timer. Jeder Lauf
+schreibt seinen Zustand nach `public/data/status.json`: welche Länder liegen vor, von wann,
+wie groß, was ist gescheitert. Die App zeigt das an; die Admin-Seite kann Läufe auslösen.
+
+### 6.4 Was auf dem Server läuft
+
+| Aufgabe | Weg |
+|---|---|
+| Frontend und API | ein Nitro-Prozess (in Nuxt enthalten) — kein zweiter Dienst, keine CORS, eine Domain |
+| Datenbank | Postgres im Container: Konten, Sessions, verschlüsselte Zugangsdaten, Antwort-Cache |
+| POIs nach Bbox (v3) | PostGIS, gefüllt aus den lokalen `.pbf`-Auszügen — nicht aus Overpass |
+| Karte | fremde Vektorquelle direkt im Client |
+| Höhen | OSM `ele` zuerst, API nur als Rückfall |
+| KI-Aufrufe | Nitro-Endpunkt; Zugangsdaten des Nutzers werden nur für den Aufruf entschlüsselt |
+
+> Open-Meteos Höhenmodell ist Copernicus GLO-90 und mittelt 90-m-Zellen — es unterschätzt
+> Gipfel systematisch. Für `cat === 'aussicht'` gilt ausschließlich OSM `ele`.
+
+### 6.5 Stack
+
+Angelehnt an die Partner-Projekte, mit zwei bewussten Abweichungen:
+
+| | mathe-quiz | knora | hier |
+|---|---|---|---|
+| Laufzeit | Fastify | Hono | **Nitro** — schon vorhanden |
+| ORM | Prisma | Drizzle | **Drizzle** — kein Engine-Binary, kein Generate-Schritt beim Deploy |
+| Session | JWT im Local Storage | JWT im Bearer-Header | **httpOnly-Cookie** — nicht aus JavaScript lesbar. Sobald fremde API-Schlüssel im Spiel sind, ist ein von JavaScript lesbares Token der schlechtere Handel |
+| Fremde Schlüssel | — | Spalte heißt `api_key_encrypted`, enthält Klartext | **AES-256-GCM**, Schlüsselmaterial aus Env |
+
+Übernommen: Makefile mit deutscher Hilfe, `deploy.sh [branch] [host]`, Ablage unter
+`/var/www/<projekt>`, getrennte Compose-Dateien für dev und prod, Rollen-Middleware,
+Seed-Skript für den Admin-Nutzer.
 
 ---
 
@@ -367,192 +328,323 @@ laut Dedupe-Regel 2, jeder POI hat mindestens eine Quelle mit Lizenz.
 
 ### 7.1 Design-Tokens
 
-Aus `docs/mockup.html` übernehmen, nach `app/assets/css/tokens.css`:
+Aus `docs/mockup.html` nach `app/assets/css/tokens.css`, mit zwei Änderungen:
 
 ```css
 --paper:#E6EAE3;  --surface:#FCFDFB;  --surface-2:#F1F4EE;
---ink:#16232C;    --ink-2:#4C5D67;    --ink-3:#8B9AA1;
+--ink:#16232C;    --ink-2:#4C5D67;    --ink-3:#64737B;   /* korrigiert */
 --line:#D3DACF;   --line-2:#BFC8BC;
 --cobalt:#1B5E8C; --contour:#B8763A;  --water:#7FA9C4;
 --forest:#6E8F5E; --sun:#D9920D;
+--photo:#1A2228;  --photo-2:#2B363D;                     /* neu: Fotoflächen */
 --eff-green:#2E8B4F; --eff-blue:#1B5E8C; --eff-red:#BE3A2B; --eff-black:#16232C;
 ```
 
+- **`--ink-3` korrigiert.** Der Mockup-Wert `#8B9AA1` ergibt auf `--surface` ~2,9:1 und
+  fällt damit durch WCAG AA (4,5:1), knapp auch durch AA-Large. Die Farbe trägt echte
+  Information: Kategorielabels, Trefferzahlen, Erklärtexte unter Schaltern, Skalen,
+  Attribution. `#64737B` erreicht ~4,8:1.
+- **Fotoflächen neu.** Galerie und Bildkopf brauchen neutrale dunkle Flächen, damit
+  Bilder nicht flau auf Kartenpapier stehen und Ränder nicht sichtbar werden.
+
 Schriften: **Saira Condensed** (Beschriftungen, versal, gesperrt), **Public Sans** (Text),
-**IBM Plex Mono** (Messwerte: Höhe, Fahrzeit, Uhrzeit). Selbst hosten, nicht von Google
-laden — die App soll offline funktionieren.
+**IBM Plex Mono** (Messwerte). **Selbst hosten** — der Mockup lädt sie von Google Fonts,
+das ist eine Mockup-Ausnahme und keine Vorlage.
 
-Radius durchgehend 5 px, für Chips 999 px. Anspruch wird über die Pistenskala
-(grün/blau/rot/schwarz) codiert, nicht über Sternchen.
+Radius 5 px, Chips 999 px. Anspruch über die Pistenskala, nicht über Sternchen.
 
-### 7.2 Layout
+### 7.2 Layout und Navigation
 
-Umbrüche über **Container-Queries** am App-Wrapper, nicht über Media-Queries — dadurch
-funktioniert die gleiche Komponente in Sidebar, Vollbild und Mockup-Rahmen.
+Umbrüche über **Container-Queries** am App-Wrapper, nicht über Media-Queries — dieselbe
+Komponente funktioniert in Sidebar, Vollbild und Mockup-Rahmen.
 
-- `≥ 900 px`: Filterschiene 288 px | Liste | Karte 44 %, Höhenband unter der Karte
-- `720–899 px`: Filter als Vollbild-Sheet (zweispaltig), Liste und Karte nebeneinander
-- `< 720 px`: Karte oben, Ergebnisliste als ziehbares Sheet (Peek 152 px), Schnellfilter
-  als horizontale Chip-Leiste, Tab-Leiste unten (Karte / Liste / Filter / Merkliste)
+**Ein Ergebnisraum, vier Linsen** über derselben Treffermenge:
+`LensMap` · `LensList` · `LensGallery` · `LensTimeline`. Umschalter, keine vier
+Navigationspunkte.
 
-### 7.3 Filter-State in der URL
+**Zwei eigene Einstiege:** Routen, Merkliste.
 
-`useFilters.ts` hält den State und spiegelt ihn in die Query — jeder Filterzustand ist
-teilbar und der Zurück-Button funktioniert.
+**Filterschiene:** Modus (Entdecken/Praktisch), Kategorie, Themen, Epoche, Anspruch,
+Umkreis, Schalter (offen / regenfest / heute begehbar), Andrang.
+
+**Ortsdetails als Panel über der Karte** — Auswahl steckt in der URL (`?ort=…`), nicht im
+Komponentenzustand. Damit ist sie teilbar, der Zurück-Button schließt das Panel, und die Karte
+behält Ausschnitt und Zoom. Escape schließt ebenfalls. Auf dem Handy wird daraus ein Sheet von
+unten. Bewusst **kein Modal**: die Karte daneben bleibt bedienbar, deshalb `role="region"` und
+keine Fokusfalle — im Mockup war es ein `role="dialog"` ohne alles, was das bedeutet.
+Alte `/ort/<id>`-Adressen leiten auf die Auswahl um.
+
+**Kartenausschnitt** folgt in dieser Rangfolge (E17):
+
+1. Freigegebener Standort — wer „mein Standort" drückt, will dorthin
+2. Gewählter Ort — aber nur schwenken, wenn er hinter dem Panel oder außerhalb liegt
+3. Trefferausschnitt (`fitBounds`), auch bei Filterwechsel: schaltet man auf „Höhlen", geht
+   die Karte dorthin, wo die Höhlen sind
+
+Ein fester Zoom auf die Gebietsmitte war falsch — er hatte nichts damit zu tun, wo die Treffer
+liegen.
+
+### 7.3 Zeitleiste als Signaturelement
+
+Das Höhenband im Mockup war **Anzeige und Filter in einem** — die beste Idee im Entwurf.
+Europaweit hat es ein Problem: in der Maurienne brillant, in Flandern sinnlos.
+
+Die Zeitleiste ist dasselbe Prinzip auf der Zeitachse und funktioniert überall — jede
+Region hat Geschichte, nicht jede hat Relief. Sie erbt die Rolle des Signaturelements;
+das Höhenband bleibt, wo es trägt, und klappt unter ~600 m lokalem Höhenunterschied ein.
+
+Beide brauchen dieselbe Bedienung, die dem Mockup fehlt: zwei `role="slider"`,
+`tabindex="0"`, `aria-valuemin/max/now/valuetext`, Pfeiltasten (±50 m bzw. ±10 Jahre),
+`Home`/`End`, und `pointercancel` neben `pointerup`.
+
+### 7.4 Filter-State in der URL
 
 ```
-/?cat=aussicht,essen&open=1&rain=0&season=1&drive=45&alt=1400-2000&eff=green,blue&crowd=60
+/?mode=entdecken&cat=kultur&thema=geschichte&epoche=1500-1900&open=1&unknownHours=1
+ &rain=0&umkreis=45&alt=1400-2000&crowd=bekannt&q=fort&lens=karte
 ```
 
-Kurze Schlüssel, Defaults werden nicht in die URL geschrieben. Parsing defensiv:
-unbekannte Werte ignorieren statt zu werfen.
+Kurze Schlüssel, Defaults nicht in die URL, defensives Parsen (unbekannte Werte ignorieren
+statt werfen). Jeder Ort hat zusätzlich `/ort/<id>` als eigenständig aufrufbare Adresse.
 
-### 7.4 Komponenten und Verhalten
+### 7.5 Leerzustand
 
-| Komponente | Verhalten |
-|---|---|
-| `FilterRail` | Kategorien, Anspruch, Schalter (offen / regenfest / heute begehbar), Fahrzeit-Slider, Andrang-Slider. Zeigt Trefferzahl je Kategorie. |
-| `ElevationBand` | Talquerschnitt 400–3 200 m als SVG. Zwei ziehbare Griffe = Höhenfilter, Mindestabstand 200 m. Tastaturbedienbar (Pfeiltasten, ±50 m). Auf dem Handy flacher, Griffe prozentual positioniert. |
-| `MapCanvas` | MapLibre, PMTiles-Basemap, Hillshade-Layer, POI-Marker mit Kategoriefarbe, „Du bist hier", Fahrzeit-Ring als Isochronen-Polygon. Marker und Liste sind in beide Richtungen gekoppelt (Hover hebt hervor, Klick öffnet Detail). |
-| `PoiCard` | Kategorie-Eyebrow, Name, `summary`, Fahrzeit groß rechts, darunter Fakten-Chips: Höhe, Zustieg, Öffnungsstatus, Lichtfenster, „Geheimtipp". |
-| `PoiDetail` | Desktop: Panel über der Karte. Handy: Sheet von unten. Enthält Route-Deeplink, Merken, Datenliste, Andrang-Balken, Quellen mit Lizenzhinweis. |
-| Leerzustand | Nennt den verantwortlichen Filter und bietet die Lockerung an. Nicht „keine Ergebnisse". |
+Nennt den **verantwortlichen** Filter und bietet die Lockerung an — berechnet, nicht
+geschrieben: prüfen, welcher *einzelne* Filter gelockert die meisten Treffer bringt, und
+genau den anbieten. Nicht „keine Ergebnisse".
 
-### 7.5 Öffnungszeiten
+### 7.6 Offline
 
-`opening_hours` (npm) gegen das rohe OSM-Feld auswerten, Zeitzone `Europe/Paris`.
-Drei Zustände im UI: **offen**, **schließt in < 45 min**, **geschlossen** mit Grund
-(„montags geschlossen", „Winterbetrieb"). Französische Mittagspause ist der häufigste
-Fall — sie muss korrekt fallen, sonst ist der Filter wertlos.
-
-### 7.6 Offline / PWA
-
-- `@vite-pwa/nuxt`, Precache von App-Shell, `pois.json`, Schriften, Icons
-- `basemap.pmtiles` bewusst per Knopf laden („Karte offline verfügbar machen, ~40 MB"),
-  nicht automatisch. In den Cache Storage, nicht in localStorage.
-- Wetter und Isochronen sind online-optional: fehlt das Netz, werden die Filter deaktiviert
-  angezeigt mit Hinweis, statt zu verschwinden.
-- Merkliste in IndexedDB, zusätzlich als komprimierter URL-Hash teilbar.
-
-**Abnahme:** Flugmodus, App neu laden, filtern, Detail öffnen — alles funktioniert, nur
-Wetter fehlt sichtbar.
+- Service Worker: App-Shell, Schriften, Icons im Precache
+- Gelesene Orte und ihre Bilder bleiben im Cache lesbar
+- POI-Daten `StaleWhileRevalidate` — offline verfügbar, holt Neues wenn Netz da ist
+- Wetter und Chat sind online-optional: fehlt das Netz, werden sie **deaktiviert mit
+  Hinweis** angezeigt statt zu verschwinden
+- Letzte Wettervorhersage in IndexedDB **mit Altersangabe** — drei Stunden alt ist weit
+  besser als nichts
+- Merkliste in IndexedDB, mit Name und Koordinate als Rückfall (OSM-IDs wechseln beim
+  Löschen und Neuanlegen eines Objekts)
 
 ---
 
-## 8. Umsetzung in Phasen
+## 8. AI-Rollen
 
-Jede Phase ist eigenständig lauffähig und endet mit einem sichtbaren Ergebnis.
+Fünf Rollen, alle über **verifizierten** Daten. Nicht als Datenquelle aus dem Gedächtnis:
+Koordinaten auf Orte abzubilden ist Nachschlagen, nicht Erinnern — ohne Werkzeug erfindet
+ein Modell genau bei den obskuren Orten, und obskur ist das Wertversprechen.
 
-### Phase 0 — Gerüst
-- [ ] Nuxt 4 aufsetzen, TypeScript strict, ESLint, `pnpm`
-- [ ] `tokens.css` aus dem Mockup, Schriften selbst hosten
-- [ ] `docs/mockup.html` und `docs/PLAN.md` ins Repo
-- **Fertig, wenn:** leere Seite in Markenfarben, `pnpm dev` läuft, `pnpm typecheck` sauber
+| | Rolle | Wo | Erfindungsrisiko |
+|---|---|---|---|
+| A | **Erzähler** — zwei Sätze aus übergebenen Fakten; füllt Orte ohne Quelltext | `pipeline/steps/narrate.ts`, einmalig je POI, dauerhaft gecacht | keins — Ausgabe ist von den Fakten begrenzt |
+| B | **Kurator** — wählt aus einer geschlossenen Liste echter POIs | `server/api/curate.post.ts` | strukturell unmöglich |
+| C | **Rechercheur** — Websuche; **jeder Fund muss gegen OSM/Wikidata auf Name + Koordinate auflösen**, sonst verworfen | Pipeline-Schritt, v3 | mechanisch gefiltert |
+| D | **NL-Suche** — Freitext → Filterzustand | `server/api/nlq.post.ts` | keins |
+| E | **POI-Chat** — tiefere Fragen zu *einem* Ort | `server/api/chat.post.ts` | **höchstes**, siehe unten |
 
-### Phase 1 — Daten, ein Ende zum anderen
-- [ ] `schema.ts` mit Zod
-- [ ] `sources/osm.ts` mit der Overpass-Abfrage aus 5.1, Cache in `.cache/`
-- [ ] `normalize.ts` für OSM, `emit` nach `public/data/pois.json`
-- [ ] `pnpm pipeline` als CLI
-- **Fertig, wenn:** `pois.json` existiert, validiert, ≥ 800 POIs aus OSM enthält
+### 8.1 Rolle A — Erzähler
 
-### Phase 2 — Liste und Filter ohne Karte
-- [ ] `usePois`, `useFilters` mit URL-Spiegelung
-- [ ] `PoiList`, `PoiCard`, `FilterRail` nach Mockup
-- [ ] Kategorien, Anspruch, Höhe (erstmal als Slider), Öffnungszeiten mit `opening_hours`
-- **Fertig, wenn:** Filtern funktioniert, URL ist teilbar, Layout bricht bei 900/720 px korrekt
+Bekommt OSM-Tags, Wikidata-Fakten und, wo vorhanden, den Wikipedia-Auszug übergeben und
+formuliert daraus zwei Sätze. Kann nicht erfinden, weil die Fakten mitkommen. Muster:
+„Trinkwasserbrunnen am Weiler Le Mollard, 1 490 m — letzte sichere Füllstelle vor dem
+Aufstieg zum Thabor." Max 180 Zeichen, keine Marketingfloskeln. `summarySource` hält fest,
+ob der Text aus einer Quelle stammt oder gebildet wurde; das UI weist es aus.
 
-### Phase 3 — Karte
-- [ ] PMTiles-Auszug der BBOX erzeugen, nach `public/tiles/`
-- [ ] `MapCanvas` mit MapLibre, Marker, Kopplung an die Liste
-- [ ] `PoiDetail` als Panel und Sheet
-- **Fertig, wenn:** Karte offline rendert, Hover und Klick synchron in beide Richtungen
+### 8.2 Rolle E — POI-Chat
 
-### Phase 4 — Die eigentlichen Filter
-- [ ] `ElevationBand` mit ziehbaren Griffen, Maus, Touch und Tastatur
-- [ ] Fahrzeit in der Pipeline vorberechnen, Isochrone auf der Karte
-- [ ] `crowdScore`, Andrang-Slider
-- [ ] Wetter über Open-Meteo, Regenhinweis im Kopf setzt den Regenfest-Filter
-- [ ] Lichtfenster aus `suncalc` + `aspect`
-- **Fertig, wenn:** alle Filter aus dem Mockup live sind und zusammen wirken
+Startet mit den strukturierten Fakten, dem Wikipedia-Auszug und den Wikidata-Aussagen als
+Kontext; Websuche für alles darüber hinaus. Das Risiko ist höher als bei A, weil eine
+freie Frage („gab es hier Kämpfe?") zum Antworten aus dem Gedächtnis verleitet, wenn der
+Kontext schweigt. Gegenmittel: Pflicht-Fundstelle, und **„das sagen die Quellen nicht" ist
+eine gültige und erwünschte Antwort.**
 
-### Phase 5 — Restliche Quellen
-- [ ] DATAtourisme mit Thesaurus-Mapping
-- [ ] refuges.info
-- [ ] Wikidata und Wikipedia-Kurztexte
-- [ ] `dedupe.ts` nach den Regeln aus 6.2, Feldpriorität nach Tabelle
-- **Fertig, wenn:** ≥ 2 000 POIs, keine sichtbaren Duplikate, Quellen im Detail korrekt
+Technische Form:
 
-### Phase 6 — Offline und Feinschliff
-- [ ] PWA, Precache, Karten-Download als bewusste Aktion
-- [ ] Merkliste in IndexedDB + Teilen-Link
-- [ ] Tastaturbedienung, Fokus sichtbar, `prefers-reduced-motion`
-- [ ] Attributionsseite mit allen Lizenzen
-- [ ] GitHub Action, nächtlicher Pipeline-Lauf, Commit von `pois.json`
-- **Fertig, wenn:** Flugmodus-Test bestanden, Lighthouse-PWA grün
+- Modell `claude-opus-5`, adaptives Denken (auf Opus 5 standardmäßig an)
+- Werkzeug `web_search_20260209` mit `max_uses` — dynamische Filterung ist eingebaut,
+  `code_execution` **nicht** zusätzlich deklarieren
+- Wikipedia-Auszug als `document`-Block mit `citations: {enabled: true}` → zeichengenaue
+  Belege in der Antwort
+- Prompt-Caching auf Systemprompt + POI-Dossier (Mindestlänge 512 Token auf Opus 5)
+- Streaming fürs UI
 
-### Ausbaustufen (nach dem Urlaub)
-- **A1** Zweite Region über Konfiguration statt Code — BBOX und Basispunkt austauschbar
-- **A2** Meilisearch mit `_geoRadius`, wenn Volltext über >20 000 POIs nötig wird
-- **A3** Familien-Abstimmung: gemeinsame Merkliste über einen geteilten Link
+**Drei Fallen:** Zitate sind inkompatibel mit `output_config.format` (400) → Antworten
+bleiben Prosa · `stop_reason` prüfen, **bevor** `content` gelesen wird · `pause_turn`
+behandeln, sonst bricht eine lange Suchschleife stillschweigend ab und liefert eine
+abgeschnittene Antwort ohne Fehler.
+
+### 8.3 Der Antwort-Cache ist der Wachstumsmechanismus
+
+Antworten werden pro (POI-ID, normalisierte Frage) gecacht. Die Fragen zu einem Bauwerk
+sind zum großen Teil **dieselben** — wer hat es gebaut, wann, kann man rein. Der Cache
+macht sie sofort, senkt die Grenzkosten auf ~null und wächst zu einer geprüften
+Wissensschicht heran, die Rolle A speisen kann.
+
+### 8.4 Kosten und Deckel
+
+| Posten | Familie | Öffentlich (1 000 Nutzer) |
+|---|---|---|
+| OSM, Wikidata, Wikipedia, Commons, Open-Meteo, Karte | 0 | 0 bis Fair-Use greift |
+| Rolle A, einmalig je Gebiet (~3 000 POIs) | 4–21 $ je Modell, halbiert über Batch-API | dito, einmalig |
+| Rollen B/D | Cent-Beträge, cachebar | cachebar je Gebiet + Filter |
+| **Rolle E (Chat)** | Cent-Beträge/Monat | **~250 $/Mon. bei Opus, ~90 $ bei Sonnet** — der einzige echte Posten |
+
+Deckel: IP-Rate-Limit, `max_uses` je Frage, Antwort-Cache, Kostenobergrenze fail-closed.
 
 ---
 
-## 9. Konventionen für die Umsetzung
+## 9. Umsetzung in Stufen
 
-- **Kein Runtime-Fetch auf POI-Quellen.** Alles, was ein API-Key braucht, gehört in die
-  Pipeline. Ausnahme: Open-Meteo, keyfrei und explizit online-optional.
-- **Zod validiert an jeder Grenze.** Rohdaten der Quellen nie ungeprüft weiterreichen.
-- **Kein `localStorage` für Nutzdaten** — IndexedDB für die Merkliste, Cache Storage für Tiles.
-- **Deutsch im UI, Englisch im Code** (Bezeichner, Kommentare, Commit-Messages).
-  Ortsnamen bleiben französisch, nicht übersetzen.
-- **Kein CSS-Framework.** Tokens plus Komponenten-Styles, so wie im Mockup.
-- **Ein Belang pro Komponente.** Filtern gehört in Composables, nicht in Vue-Komponenten.
+### v1 — Ein Gebiet, online, lesbar
+- [x] Nuxt 4, TS strict, ESLint, pnpm · `shared/schema.ts` · `tokens.css` · Schriften selbst hosten
+- [x] Impressum, Datenschutz, Datenquellen (§11) — Betreiberangaben aus Env, Entwurfshinweis
+- [x] `pipeline/regions/` als Konfiguration, BBOX aus Zentrum + Radius berechnet
+- [x] `sources/osm.ts` (Overpass) **und** `sources/osmium.ts` (Länderarchiv) hinter einer
+      quellenneutralen Zwischenform · `scripts/import-country.sh` · `scripts/extract-region.sh`
+- [x] `useDataSource` mit `LocalSource` · `useFilters` mit URL-Spiegelung
+- [x] `FilterRail` · `LensMap` (MapLibre auf fremder Vektorquelle) · `LensList` · `PoiPanel`
+- [x] `openingHours` mit fünf Zuständen und Zähler im UI · Suche akzentinsensitiv
+- [x] Leerzustand als Rechnung — nennt den verantwortlichen Filter
+- [x] Standortfreigabe, ausschließlich im Speicher
+- [x] Playwright-Smoke-Test (9) · Einheitentests Flächenmittelpunkt (6)
+- [ ] **`wikidata.ts` · `wikipedia.ts` · `commons.ts`** — Texte, Bilder, Baujahre
+- [ ] **`steps/narrate.ts`** (Rolle A) · `score.ts` mit Pageviews
+- [ ] **Marker-Clustering** (O7)
+- [ ] `LICENSE` (Code MIT, `public/data/` ODbL)
+- **Fertig, wenn:** ein Gebiet vollständig lesbar ist, jeder Ort Text und Quelle mit
+  Lizenz hat, Filter- und Ort-URLs teilbar sind
+
+  Stand: Gerüst, Daten und Bedienung stehen; **die inhaltliche Schicht fehlt**
+  (0 von 790 Orten mit Text, Bild oder Baujahr).
+
+### v2 — Chat und Kurator
+- [ ] `server/api/chat.post.ts` (Rolle E) mit Websuche, Zitaten, Streaming, Antwort-Cache
+- [ ] `PoiChat.vue` in der Leseansicht, mit Belegen
+- [ ] `curate.post.ts` (Rolle B) · `nlq.post.ts` (Rolle D)
+- [ ] IP-Rate-Limit, Kostendeckel fail-closed
+- **Fertig, wenn:** Fragen mit nachprüfbaren Belegen beantwortet werden und der Cache greift
+
+### v3 — Europa
+- [ ] `server/api/pois.get.ts` mit Bbox · PostGIS Lazy Cache · `RemoteSource` im Adapter
+- [ ] Gebietswahl bzw. Standortbezug im UI
+- [ ] Rolle C mit Pflicht-Verifikation
+- **Fertig, wenn:** ein beliebiger Ort in Europa Treffer liefert, ohne Vorbereitung
+
+### v4 — Restliche Linsen, Einstiege, Offline
+- [ ] `LensGallery` · `LensTimeline` als Signaturelement, tastaturbedienbar
+- [ ] `ElevationBand` portiert plus ARIA/Tastatur, mit Relief-Schwelle
+- [ ] Themen-Kartenlayer · Routen (über Rolle B) · Merkliste
+- [ ] Service Worker, Wetter mit Altersangabe, Leerzustand als Mechanismus
+- **Fertig, wenn:** alle vier Linsen über derselben Treffermenge arbeiten
+
+### Später
+Geologie als Layer (EGDI/OneGeology, WMS `GetFeatureInfo`) · Isochronen statt Luftlinie ·
+regionale Zusatzquellen · gemeinsame Merkliste als Raum mit Zufalls-ID · IGN-Höhen über
+`data.geopf.fr`.
+
+---
+
+## 10. Konventionen
+
+- **Zod validiert an jeder Grenze.** Rohdaten nie ungeprüft weiterreichen.
+- **Kein `localStorage` für Nutzdaten** — IndexedDB für Merkliste und Wettercache.
+- **Deutsch im UI, Englisch im Code.** Ortsnamen bleiben lokal, nicht übersetzen —
+  Fallback-Kette `nameDe → nameEn → nameLocal` nur für die Anzeige.
+- **Kein CSS-Framework.** Tokens plus Komponenten-Styles, wie im Mockup.
+- **Ein Belang pro Komponente.** Filtern gehört in Composables, nicht in Vue-Dateien.
 - **Quellenangaben nie wegoptimieren**, auch nicht beim Zusammenführen von Duplikaten.
-- Vor dem Umsetzen einer Quelle: **deren Doku ziehen und die Parameter verifizieren.**
-  Die in Abschnitt 5 genannten Endpunkte sind Stand Juli 2026 und können sich ändern;
-  DATAtourisme-Details stammen direkt aus `api.datatourisme.fr/v1/docs`, die Parameter von
-  refuges.info und der IGN-Höhendienste sind noch zu prüfen.
+- **Abgeleitete Felder ins Frontend**, solange sie keinen externen Abruf brauchen.
+- **Keine API-Keys im Client.** Alles Keypflichtige läuft über einen Nitro-Endpunkt.
+
+### Fallen, die am Gebauten aufgetreten sind
+
+Nicht Theorie — jede hat Zeit gekostet und ist deshalb hier festgehalten:
+
+| Falle | Was passierte |
+|---|---|
+| **`curl` sieht Client-Fehler nicht** | Ein fehlgeschlagener Import (MapLibre ohne Default-Export) ließ das Server-Rendering unberührt: HTTP 200 mit korrekten Treffern, während der Browser bei der Hydration mit 500 abstürzte. Deshalb ist der Playwright-Test nicht optional und prüft Konsolenfehler so hart wie Inhalt |
+| **MapLibre 6 hat keinen Default-Export** | Nur benannte Exporte (85). `import maplibregl from 'maplibre-gl'` scheitert erst im Browser |
+| **MapLibre braucht `optimizeDeps.exclude`** | Vites Vorbündelung erzeugt `maplibre-gl.js`, aber nicht das referenzierte `maplibre-gl-worker.mjs`. Der 404 verhindert, dass `map.on('load')` je feuert: Canvas in richtiger Größe, aber keine Kacheln und keine Marker |
+| **Marker nicht bei Auswahl neu bauen** | Alle 400 Marker wurden mitten in der laufenden Animation entfernt und neu gesetzt — Karte und Marker verrutschten sichtbar gegeneinander. Richtig ist, nur die CSS-Klasse umzuhängen |
+| **Statische Dateien brauchen beim SSR eine absolute URL** | `$fetch('/data/…')` landet mit relativem Pfad im Vue-Router (`No match found for location`), und die Seite rendert stumm den Fehlerzweig |
+| **`opening_hours` verlangt `state` als Pflichtfeld** | Im Nominatim-Objekt; ein leerer String ist richtig, dann greifen die Feiertagsregeln auf Landesebene |
+| **Hydrations-Rennen** | Der Knopf ist im Server-HTML sichtbar, bevor Vue den Handler angehängt hat. Betrifft auch sehr schnelle Nutzer |
+| **`boundary=protected_area` ist als POI falsch** | Zog Nationalpark-Multipolygone, lief minutenlang in Overpass-Timeouts — und ein Schutzgebiet ist eine Fläche, kein Ort, den man besucht |
+| **Geofabrik baut täglich neu** | Wird die `-latest`-Datei mitten im Transfer ersetzt, passt die Prüfsumme nicht zu den geladenen Bytes. Teildatei muss weg, sonst setzt `--continue-at` auf gemischten Bytes auf |
+
+### Tests
+
+Fünf reichen und decken das Risiko ab:
+
+| Test | Deckt ab |
+|---|---|
+| Zod-Parse der emittierten Daten als CI-Schritt | stille Schemabrüche |
+| Dedupe-Golden-Files, ~20 Paare (soll / soll-nicht) | §5.1 |
+| `useFilters` URL-Roundtrip (Property-Test) | Teilbarkeit, Zurück-Button |
+| `useOpeningHours`-Tabelle, ~15 echte Strings inkl. Mittagspause und `PH` | der fehleranfälligste Code im Frontend |
+| Playwright-Smoke: laden → filtern → URL teilen → neu laden → identische Treffer | Integration |
+
+Dazu `ci.yml` mit `typecheck`, `lint`, `build`.
 
 ---
 
-## 10. Offene Entscheidungen
+## 11. Recht: Attribution, Impressum, Datenschutz
 
-| # | Frage | Nötig ab |
-|---|-------|----------|
-| O1 | Routing: OpenRouteService mit Key oder Valhalla im eigenen Container? | Phase 4 |
-| O2 | Höhen aus Open-Meteo (einfach) oder IGN (genauer, 1-m-Raster)? | Phase 4 |
-| O3 | PMTiles: fertiger Protomaps-Auszug oder eigener Build aus dem OSM-Regionsauszug? | Phase 3 |
-| O4 | Deployment: statisch auf Hetzner-Box oder CDN? | Phase 6 |
-| O5 | Tag-Vokabular: fixe Liste — welche Tags braucht die Familie wirklich? | Phase 3 |
-| O6 | Sollen Skigebiets-Daten (Pisten, Lifte, Lawinenlagebericht) rein oder ist das v2? | Ausbaustufe |
+Die App ist **öffentlich erreichbar**. Damit gilt:
 
----
+### 11.1 Attribution
 
-## 11. Attribution
-
-Muss im UI erreichbar sein, nicht nur im Impressum:
+Im UI erreichbar, nicht nur im Impressum:
 
 ```
 Kartendaten © OpenStreetMap-Mitwirkende, ODbL 1.0
-Touristische Daten: DATAtourisme, Licence Ouverte 2.0, je Produzent ausgewiesen
-Hütten und Wasserstellen: refuges.info, CC BY-SA 2.0
-Kontext und Bilder: Wikidata / Wikimedia Commons, je Datei ausgewiesen
-Basiskarte: Protomaps, Höhenmodell IGN
+Kontext und Fakten: Wikidata (CC0)
+Beschreibungen: Wikipedia / Wikivoyage, CC BY-SA
+Bilder: Wikimedia Commons, Lizenz je Datei ausgewiesen
+Basiskarte: <Anbieter>
+Wetter: Open-Meteo
 ```
 
-Zusätzlich pro POI im Detail: die konkreten Quellen mit ihrer Lizenz. Bei abgeleiteten
-Datenbanken greift bei ODbL die Share-alike-Pflicht — wird `pois.json` öffentlich
-veröffentlicht, muss sie unter ODbL stehen.
+Zusätzlich pro POI im Detail die konkreten Quellen mit Lizenz. Bei ODbL greift für
+abgeleitete Datenbanken die **Share-alike-Pflicht** — die POI-Daten liegen in `public/`
+einer öffentlich ausgelieferten Seite und sind damit per Konstruktion veröffentlicht.
+Lizenzsplit: Code MIT, `public/data/` ODbL, je eigene `LICENSE`-Datei. CC-BY-SA-Textfelder
+bleiben pro POI attribuiert und werden nicht in die Gesamtdatenbank relizenziert.
+
+### 11.2 Impressum und Datenschutz
+
+Beide erreichbar über einen Footer auf jeder Seite: `/impressum`, `/datenschutz`.
+
+Betreiberangaben kommen aus Umgebungsvariablen mit Platzhalter-Fallback
+(`NUXT_PUBLIC_LEGAL_*`), damit keine personenbezogenen Daten im Repository liegen. Solange
+Platzhalter aktiv sind, blendet die Seite einen deutlichen Entwurfshinweis ein.
+
+Die Datenschutzerklärung muss die **tatsächlichen** Verhältnisse dieser App beschreiben —
+sie unterscheidet sich deutlich von einer kontobasierten Anwendung:
+
+- **Keine Konten, keine Registrierung, kein Passwort, kein Tracking.**
+- **Lokal im Browser, verlässt das Gerät nicht:** Merkliste (IndexedDB), letzte
+  Wettervorhersage, Spracheinstellung.
+- **Empfänger, an die tatsächlich Daten gehen** — das ist der Kern der Erklärung:
+  - der **Kartenanbieter** erhält bei jedem Kartenausschnitt die IP-Adresse
+  - **Anthropic** erhält die im Chat gestellte Frage samt dem Kontext zum betreffenden Ort
+  - **Open-Meteo** erhält die abgefragten Koordinaten
+  - der **Hoster** verarbeitet technische Verbindungsdaten
+- **Standortfreigabe** nur nach ausdrücklicher Erlaubnis, wird nicht gespeichert und nicht
+  übertragen.
+- **Serverlogs** mit klarer, kurzer Aufbewahrungsfrist.
+- Rechtsgrundlagen: Art. 6 Abs. 1 lit. b für die angeforderte Funktion,
+  lit. f für den sicheren Betrieb.
 
 ---
 
-## 12. Startpunkt für die nächste Sitzung
+## 12. Offene Entscheidungen
 
-Kopiervorlage für Claude Code:
-
-> Lies `docs/PLAN.md` und `docs/mockup.html`. Setze **Phase 0 und Phase 1** um.
-> Halte dich an die Konventionen in Abschnitt 9. Bevor du `sources/osm.ts` schreibst,
-> teste die Overpass-Abfrage aus Abschnitt 5.1 einmal gegen die echte API und zeig mir
-> das Ergebnis samt Trefferzahl je Tag-Gruppe. Frage nach, wenn eine Entscheidung aus
-> Abschnitt 10 die Umsetzung blockiert — rate nicht.
+| # | Frage | Nötig ab |
+|---|---|---|
+| O7 | **Marker-Clustering.** Bei 400 Markern in dichter Lage überdecken sich die Pins; der gewünschte Ort ist nicht zuverlässig anklickbar. Braucht eine `symbol`-Ebene mit Clustering statt DOM-Marker | **v1, offen** |
+| O1 | Kartenanbieter endgültig (OpenFreeMap keyfrei vs. MapTiler/Stadia mit Key) | v1 |
+| O2 | Modell für Rolle A bei 3 000 Texten je Gebiet — Opus, Sonnet oder Haiku | v1 |
+| O3 | Modell und Deckel für Rolle E, abhängig vom erwarteten Nutzerkreis | v2 |
+| O4 | Tag-Vokabular: welche Tags braucht die App wirklich? | v1 |
+| O5 | Höhen: Open-Meteo (grob) oder IGN/Copernicus (genauer) für Nicht-Gipfel | v3 |
+| O6 | Zweitgebiet zum Prüfen der Europafähigkeit — welche Region? | v3 |

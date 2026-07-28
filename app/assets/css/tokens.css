@@ -1,0 +1,86 @@
+/* ─────────────────────────────────────────────────────────────
+   Repère — Design-Tokens
+   Farbwelt aus der IGN-TOP25-Kartografie: kühles Kartenpapier,
+   Ockerhöhenlinien, Kobalt für Gewässer und Aktionen.
+   Übernommen aus docs/mockup.html mit zwei Änderungen (docs/PLAN.md 7.1):
+
+   1. --ink-3 korrigiert. Der Mockup-Wert #8B9AA1 erreicht auf --surface nur
+      ~2,9:1 und fällt damit durch WCAG AA (4,5:1) — knapp sogar durch AA-Large
+      (3:1). Die Farbe trägt echte Information: Kategorielabels, Trefferzahlen,
+      Erklärtexte unter Schaltern, Skalen, Attribution. #64737B erreicht ~4,8:1.
+
+   2. Fotoflächen neu. Galerie und Bildkopf brauchen neutrale dunkle Flächen,
+      damit Bilder nicht flau auf Kartenpapier stehen und Ränder nicht sichtbar
+      werden.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  /* Flächen */
+  --paper: #e6eae3;
+  --surface: #fcfdfb;
+  --surface-2: #f1f4ee;
+
+  /* Schrift */
+  --ink: #16232c;
+  --ink-2: #4c5d67; /* ~7:1 auf --surface */
+  --ink-3: #64737b; /* ~4,8:1 auf --surface — siehe Kopfkommentar */
+
+  /* Linien */
+  --line: #d3dacf;
+  --line-2: #bfc8bc;
+
+  /* Akzente */
+  --cobalt: #1b5e8c;
+  --cobalt-dark: #0e3a58;
+  --contour: #b8763a;
+  --water: #7fa9c4;
+  --forest: #6e8f5e;
+  --sun: #d9920d;
+
+  /* Fotoflächen: Bildkopf in der Leseansicht, Galerie-Linse */
+  --photo: #1a2228;
+  --photo-2: #2b363d;
+  --photo-ink: #f2f5f1;
+  --photo-ink-2: #b6c0c4;
+
+  /* Anspruch = Pistenskala, nicht Sternchen */
+  --eff-green: #2e8b4f;
+  --eff-blue: #1b5e8c;
+  --eff-red: #be3a2b;
+  --eff-black: #16232c;
+
+  /* Zustandsfarben für Öffnungszeiten und Hinweise */
+  --state-open-ink: #2e8b4f;
+  --state-open-line: #bedcc7;
+  --state-open-bg: #eff7f1;
+  --state-soon-ink: #7a4f00;
+  --state-soon-line: #e6d3a8;
+  --state-soon-bg: #fbf4e4;
+  --state-shut-ink: #8e3a30;
+  --state-shut-line: #e7c6c1;
+  --state-shut-bg: #faefed;
+
+  /* Kategorien */
+  --cat-aussicht: #b8763a;
+  --cat-natur: #6e8f5e;
+  --cat-kultur: #1b5e8c;
+  --cat-essen: #be3a2b;
+  --cat-huette: #4c5d67;
+  --cat-alltag: #64737b;
+
+  /* Schriftfamilien — selbst gehostet über @fontsource */
+  --fd: 'Saira Condensed', 'Arial Narrow', Helvetica, sans-serif;
+  --fb: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --fm: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Maße */
+  --r: 5px;
+  --r-pill: 999px;
+  --r-sheet: 14px;
+
+  /* Ebenen */
+  --z-map-ui: 4;
+  --z-sheet: 5;
+  --z-top: 6;
+  --z-rail: 10;
+}

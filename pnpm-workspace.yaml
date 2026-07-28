@@ -1,0 +1,5 @@
+# esbuild und unrs-resolver brauchen ihre nativen Binaries; beide sind
+# Build-Abhängigkeiten von Nuxt bzw. ESLint.
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
